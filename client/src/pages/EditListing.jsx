@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, X, Loader2, Trash2, Zap } from 'lucide-react';
+import { Upload, X, Loader2, Trash2, Zap, Calculator, RefreshCw, Check } from 'lucide-react';
+import { computeLiveSVP } from '../utils/calculator';
+import { formatCurrency } from '../utils/formatCurrency';
 
 const CATEGORIES = ['T-Shirt', 'Shirt', 'Jeans', 'Trousers', 'Jacket', 'Hoodie', 'Dress', 'Skirt', 'Shorts', 'Sweater', 'Shoes', 'Accessories', 'Other'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -24,9 +26,17 @@ const EditListing = () => {
     title: '', description: '', category: '', brand: '', size: '', condition: ''
   });
 
+  const [customEstimatedValue, setCustomEstimatedValue] = useState('');
+  const [isManualOverride, setIsManualOverride] = useState(false);
   const [existingImages, setExistingImages] = useState([]);
   const [newImages, setNewImages] = useState([]);
   const [newPreviewUrls, setNewPreviewUrls] = useState([]);
+
+  // Compute live SVP calculation
+  const svpTelemetry = computeLiveSVP(formData.category, formData.brand, formData.condition);
+  const effectiveSVP = isManualOverride && customEstimatedValue !== ''
+    ? Number(customEstimatedValue)
+    : (customEstimatedValue !== '' ? Number(customEstimatedValue) : svpTelemetry.totalSVP);
 
   useEffect(() => {
     const fetchListing = async () => {
@@ -41,6 +51,10 @@ const EditListing = () => {
           size: listing.size,
           condition: listing.condition,
         });
+        if (listing.estimatedValue) {
+          setCustomEstimatedValue(String(listing.estimatedValue));
+          setIsManualOverride(true);
+        }
         setExistingImages(listing.images || []);
       } catch (err) {
         setError('Failed to load piece from grid');
@@ -83,6 +97,7 @@ const EditListing = () => {
     try {
       const data = new FormData();
       Object.keys(formData).forEach(key => data.append(key, formData[key]));
+      data.append('estimatedValue', effectiveSVP);
       
       const keepImageIds = existingImages.map(img => img._id);
       data.append('keepImages', JSON.stringify(keepImageIds));
@@ -127,7 +142,7 @@ const EditListing = () => {
     <div className="bg-[#08080d] text-white min-h-screen py-10 pb-32 bg-cyber-grid">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="bg-[#0e0e16] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.8)]">
+        <div className="bg-[#0e0e16]/90 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
           <div className="flex items-center justify-between mb-8 border-b border-white/10 pb-6">
             <div>
               <div className="flex items-center gap-2 mb-2 font-mono text-xs text-[#c8ff00]">
@@ -252,6 +267,88 @@ const EditListing = () => {
                   onChange={handleChange} 
                   className="input-field resize-none text-xs" 
                 />
+              </div>
+            </div>
+
+            {/* ===================== SWAP VALUE CALCULATOR WIDGET ===================== */}
+            <div className="bg-[#12121e]/90 backdrop-blur-xl border border-white/10 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-[#c8ff00]/15 border border-[#c8ff00]/40 flex items-center justify-center text-[#c8ff00]">
+                    <Calculator size={16} />
+                  </div>
+                  <div>
+                    <h3 className="font-['Syne',sans-serif] font-bold text-sm text-white flex items-center gap-2">
+                      Swap Value Points (SVP) Engine
+                    </h3>
+                    <p className="text-[11px] font-mono text-zinc-400">Live deterministic algorithm valuation</p>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">Estimated Valuation</span>
+                  <span className="text-lg font-mono font-black text-[#c8ff00]">
+                    {formatCurrency(svpTelemetry.totalSVP)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Set Estimated Swap Value Input */}
+              <div className="pt-3 border-t border-white/10">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <label className="block text-xs font-mono uppercase text-zinc-300 font-semibold mb-0.5">
+                      Set Estimated Swap Value ($)
+                    </label>
+                    <p className="text-[11px] text-zinc-400 font-sans">
+                      Keep auto-calculated valuation or customize the barter price.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="relative w-36">
+                      <input
+                        type="number"
+                        min="5"
+                        max="50000"
+                        placeholder={String(svpTelemetry.totalSVP)}
+                        value={isManualOverride ? customEstimatedValue : ''}
+                        onChange={(e) => {
+                          setIsManualOverride(true);
+                          setCustomEstimatedValue(e.target.value);
+                        }}
+                        className="input-field text-xs font-mono font-bold text-[#c8ff00] py-2 px-3 text-right"
+                      />
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-500">
+                        $
+                      </span>
+                    </div>
+
+                    {isManualOverride && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsManualOverride(false);
+                          setCustomEstimatedValue('');
+                        }}
+                        className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-white transition-colors"
+                        title="Reset to algorithm valuation"
+                      >
+                        <RefreshCw size={14} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between text-xs font-mono text-zinc-400">
+                  <span className="flex items-center gap-1.5">
+                    <Check size={13} className="text-[#c8ff00]" />
+                    Effective value on grid:
+                  </span>
+                  <span className="font-bold text-white font-mono bg-[#161622] px-2.5 py-1 rounded-lg border border-white/10">
+                    {effectiveSVP} SVP
+                  </span>
+                </div>
               </div>
             </div>
 

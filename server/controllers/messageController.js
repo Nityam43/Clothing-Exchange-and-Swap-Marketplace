@@ -4,6 +4,52 @@ const sanitizeHtml = require('sanitize-html');
 const { AppError } = require('../middleware/errorMiddleware');
 const { notifyNewMessage } = require('../services/notificationService');
 
+// @desc    Get all conversations/active negotiation channels for current user
+// @route   GET /api/swaps/conversations
+exports.getConversations = async (req, res, next) => {
+  try {
+    const swaps = await Swap.find({
+      $or: [{ requester: req.user._id }, { receiver: req.user._id }],
+    })
+      .populate('requester', 'name profileImage city state')
+      .populate('receiver', 'name profileImage city state')
+      .populate('offeredItem', 'title images estimatedValue category size condition')
+      .populate('requestedItem', 'title images estimatedValue category size condition')
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    // Get last message and unread count for each swap
+    const conversations = await Promise.all(
+      swaps.map(async (swap) => {
+        const lastMessage = await Message.findOne({ swap: swap._id })
+          .sort({ createdAt: -1 })
+          .lean();
+        
+        const unreadCount = await Message.countDocuments({
+          swap: swap._id,
+          receiver: req.user._id,
+          read: false,
+        });
+
+        const otherUser = swap.requester?._id?.toString() === req.user._id.toString() 
+          ? swap.receiver 
+          : swap.requester;
+
+        return {
+          ...swap,
+          otherUser,
+          lastMessage,
+          unreadCount,
+        };
+      })
+    );
+
+    res.json({ success: true, data: { conversations } });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get messages for a swap
 // @route   GET /api/swaps/:swapId/messages
 exports.getMessages = async (req, res, next) => {

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, X, Loader2, Zap, Sparkles } from 'lucide-react';
+import { Upload, X, Loader2, Zap, Sparkles, Calculator, Check, RefreshCw } from 'lucide-react';
+import { computeLiveSVP } from '../utils/calculator';
+import { formatCurrency } from '../utils/formatCurrency';
 
 const CATEGORIES = ['T-Shirt', 'Shirt', 'Jeans', 'Trousers', 'Jacket', 'Hoodie', 'Dress', 'Skirt', 'Shorts', 'Sweater', 'Shoes', 'Accessories', 'Other'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -28,8 +30,16 @@ const CreateListing = () => {
     state: ''
   });
   
+  const [customEstimatedValue, setCustomEstimatedValue] = useState('');
+  const [isManualOverride, setIsManualOverride] = useState(false);
   const [images, setImages] = useState([]);
   const [previewUrls, setPreviewUrls] = useState([]);
+
+  // Compute live SVP calculation
+  const svpTelemetry = computeLiveSVP(formData.category, formData.brand, formData.condition);
+  const effectiveSVP = isManualOverride && customEstimatedValue !== ''
+    ? Number(customEstimatedValue)
+    : svpTelemetry.totalSVP;
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -62,6 +72,9 @@ const CreateListing = () => {
       Object.keys(formData).forEach(key => {
         data.append(key, formData[key]);
       });
+
+      // Pass user-specified or computed estimated swap value
+      data.append('estimatedValue', effectiveSVP);
       
       images.forEach(image => {
         data.append('images', image);
@@ -83,8 +96,8 @@ const CreateListing = () => {
     <div className="bg-[#08080d] text-white min-h-screen py-10 pb-32 bg-cyber-grid">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Card Container */}
-        <div className="bg-[#0e0e16] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.8)]">
+        {/* Card Container with Modern Glassmorphism */}
+        <div className="bg-[#0e0e16]/90 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
           
           <div className="mb-8 border-b border-white/10 pb-6">
             <div className="flex items-center gap-2 mb-2 font-mono text-xs text-[#c8ff00]">
@@ -93,7 +106,7 @@ const CreateListing = () => {
             </div>
             <h1 className="font-['Syne',sans-serif] font-bold text-3xl text-white">Initialize Piece on Grid</h1>
             <p className="text-zinc-400 font-sans text-xs sm:text-sm mt-1">
-              Photograph dormant garments. The Aether engine computes fair Swap Value Points (SVP) for 100% fair trades.
+              Photograph dormant garments. Configure your estimated swap value and let the Aether engine compute fair Swap Value Points (SVP).
             </p>
           </div>
 
@@ -166,7 +179,7 @@ const CreateListing = () => {
                   value={formData.brand} 
                   onChange={handleChange} 
                   className="input-field" 
-                  placeholder="e.g. Stüssy, Nike, Carhartt" 
+                  placeholder="e.g. Stüssy, Nike, Carhartt, Levi's" 
                 />
               </div>
 
@@ -224,12 +237,102 @@ const CreateListing = () => {
               </div>
             </div>
 
-            {/* SVP Notice */}
-            <div className="bg-[#141420] border border-white/10 rounded-2xl p-4 flex items-start gap-3">
-              <Sparkles size={18} className="text-[#c8ff00] flex-shrink-0 mt-0.5" />
-              <p className="text-xs font-mono text-zinc-400 leading-relaxed">
-                <strong className="text-white">Autonomous Valuation:</strong> Upon publishing, the AETHER engine assigns fair Swap Value Points (SVP) based on brand tier, garment type, and mint rating.
-              </p>
+            {/* ===================== SWAP VALUE CALCULATOR WIDGET ===================== */}
+            <div className="bg-[#12121e]/90 backdrop-blur-xl border border-white/10 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-[#c8ff00]/15 border border-[#c8ff00]/40 flex items-center justify-center text-[#c8ff00]">
+                    <Calculator size={16} />
+                  </div>
+                  <div>
+                    <h3 className="font-['Syne',sans-serif] font-bold text-sm text-white flex items-center gap-2">
+                      Swap Value Points (SVP) Engine
+                    </h3>
+                    <p className="text-[11px] font-mono text-zinc-400">Live deterministic algorithm valuation</p>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">Estimated Valuation</span>
+                  <span className="text-lg font-mono font-black text-[#c8ff00] drop-shadow-[0_0_12px_rgba(200,255,0,0.3)]">
+                    {formatCurrency(svpTelemetry.totalSVP)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Formula Step-by-Step Breakdown */}
+              <div className="grid grid-cols-3 gap-2 py-3 px-3.5 bg-[#0a0a10]/80 rounded-2xl border border-white/5 font-mono text-xs mb-4">
+                <div>
+                  <span className="text-[10px] text-zinc-500 block uppercase">Base ({formData.category || 'Garment'})</span>
+                  <span className="text-zinc-200 font-bold">{formatCurrency(svpTelemetry.base)}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-zinc-500 block uppercase">Brand ({svpTelemetry.tier})</span>
+                  <span className="text-zinc-200 font-bold">× {svpTelemetry.brandMultiplier}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-zinc-500 block uppercase">Condition ({formData.condition || 'Rated'})</span>
+                  <span className="text-zinc-200 font-bold">× {svpTelemetry.conditionMultiplier}</span>
+                </div>
+              </div>
+
+              {/* Set Estimated Swap Value Input (Feature requested by user) */}
+              <div className="pt-3 border-t border-white/10">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <label className="block text-xs font-mono uppercase text-zinc-300 font-semibold mb-0.5">
+                      Set Estimated Swap Value ($)
+                    </label>
+                    <p className="text-[11px] text-zinc-400 font-sans">
+                      Keep auto-suggested valuation or set your own custom fair exchange price.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="relative w-36">
+                      <input
+                        type="number"
+                        min="5"
+                        max="50000"
+                        placeholder={String(svpTelemetry.totalSVP)}
+                        value={isManualOverride ? customEstimatedValue : ''}
+                        onChange={(e) => {
+                          setIsManualOverride(true);
+                          setCustomEstimatedValue(e.target.value);
+                        }}
+                        className="input-field text-xs font-mono font-bold text-[#c8ff00] py-2 px-3 text-right"
+                      />
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-500">
+                        $
+                      </span>
+                    </div>
+
+                    {isManualOverride && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsManualOverride(false);
+                          setCustomEstimatedValue('');
+                        }}
+                        className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-white transition-colors"
+                        title="Reset to algorithm valuation"
+                      >
+                        <RefreshCw size={14} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between text-xs font-mono text-zinc-400">
+                  <span className="flex items-center gap-1.5">
+                    <Check size={13} className="text-[#c8ff00]" />
+                    Final valuation for trade parity:
+                  </span>
+                  <span className="font-bold text-white font-mono bg-[#161622] px-2.5 py-1 rounded-lg border border-white/10">
+                    {formatCurrency(effectiveSVP)}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-end pt-4 border-t border-white/10">

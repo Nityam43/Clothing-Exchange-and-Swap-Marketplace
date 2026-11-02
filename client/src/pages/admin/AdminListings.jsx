@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Search, Trash2, Loader2, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { handleImageError } from '../../utils/imageFallback';
 
 const AdminListings = () => {
   const [listings, setListings] = useState([]);
@@ -98,6 +99,7 @@ const AdminListings = () => {
                           src={l.images?.[0]?.url || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=100'} 
                           alt="" 
                           className="w-10 h-10 rounded-xl object-cover border border-white/10" 
+                          onError={(e) => handleImageError(e)}
                         />
                         <span className="font-semibold text-white truncate max-w-[200px]">{l.title}</span>
                       </div>

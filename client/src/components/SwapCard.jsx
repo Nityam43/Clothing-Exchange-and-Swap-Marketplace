@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeftRight, Clock, Check, X, Ban, Zap } from 'lucide-react';
 import { timeAgo } from '../utils/formatDate';
+import { formatCurrency } from '../utils/formatCurrency';
+import { handleImageError } from '../utils/imageFallback';
 
 const statusConfig = {
   PENDING: { color: 'bg-amber-500/10 text-amber-400 border-amber-500/30', icon: Clock, label: 'Pending Proposal' },
@@ -15,7 +17,12 @@ const statusConfig = {
 const SwapCard = ({ swap, currentUserId }) => {
   const config = statusConfig[swap.status] || statusConfig.PENDING;
   const StatusIcon = config.icon;
-  const isRequester = swap.requester?._id === currentUserId;
+  const isRequester = (swap.requester?._id || swap.requester)?.toString() === currentUserId?.toString();
+
+  const offeredTitle = swap.offeredItem?.title || 'Archive Fit';
+  const requestedTitle = swap.requestedItem?.title || 'Target Fit';
+  const offeredImg = swap.offeredItem?.images?.[0]?.url || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=300';
+  const requestedImg = swap.requestedItem?.images?.[0]?.url || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300';
 
   return (
     <Link
@@ -27,9 +34,10 @@ const SwapCard = ({ swap, currentUserId }) => {
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden bg-[#181824] border border-white/10">
             <img
-              src={swap.offeredItem?.images?.[0]?.url || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=300'}
-              alt={swap.offeredItem?.title || 'Offered Item'}
+              src={offeredImg}
+              alt={offeredTitle}
               className="w-full h-full object-cover"
+              onError={(e) => handleImageError(e)}
             />
           </div>
 
@@ -39,9 +47,10 @@ const SwapCard = ({ swap, currentUserId }) => {
 
           <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden bg-[#181824] border border-white/10">
             <img
-              src={swap.requestedItem?.images?.[0]?.url || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300'}
-              alt={swap.requestedItem?.title || 'Requested Item'}
+              src={requestedImg}
+              alt={requestedTitle}
               className="w-full h-full object-cover"
+              onError={(e) => handleImageError(e)}
             />
           </div>
         </div>
@@ -56,16 +65,16 @@ const SwapCard = ({ swap, currentUserId }) => {
           </div>
 
           <h4 className="text-sm font-semibold text-white truncate">
-            {isRequester ? swap.requestedItem?.title : swap.offeredItem?.title}
+            {isRequester ? requestedTitle : offeredTitle}
           </h4>
 
           <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mt-1">
             <span className="truncate">
-              {isRequester ? `You offered: ${swap.offeredItem?.title}` : `Proposed by: ${swap.requester?.name || 'Swapper'}`}
+              {isRequester ? `You offered: ${offeredTitle}` : `Proposed by: ${swap.requester?.name || 'Swapper'}`}
             </span>
             <span className="text-[#c8ff00] font-semibold flex items-center gap-0.5 flex-shrink-0 ml-2">
               <Zap size={11} fill="#c8ff00" />
-              {swap.offeredItem?.estimatedValue ? `${Math.round(swap.offeredItem.estimatedValue)} SVP` : 'SVP Match'}
+              {swap.offeredValue ? formatCurrency(swap.offeredValue) : (swap.offeredItem?.estimatedValue ? formatCurrency(swap.offeredItem.estimatedValue) : 'Value Match')}
             </span>
           </div>
         </div>

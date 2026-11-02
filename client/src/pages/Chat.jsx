@@ -4,6 +4,7 @@ import axios from 'axios';
 import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
 import { Send, ArrowLeft, Info, Loader2, Zap, ShieldCheck } from 'lucide-react';
+import { handleAvatarError } from '../utils/imageFallback';
 
 const Chat = () => {
   const { id } = useParams();
@@ -18,14 +19,20 @@ const Chat = () => {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
+    if (id) {
+      localStorage.setItem('last_chat_id', id);
+    }
     fetchInitialData();
   }, [id]);
 
   useEffect(() => {
     if (!user) return;
 
+    const token = localStorage.getItem('auth_token');
+
     socketRef.current = io(import.meta.env.VITE_API_URL || 'http://localhost:5000', {
-      withCredentials: true
+      withCredentials: true,
+      auth: { token }
     });
 
     socketRef.current.emit('join_swap_room', id);
@@ -33,6 +40,16 @@ const Chat = () => {
     socketRef.current.on('user_typing', ({ userId, isTyping: typingStatus }) => {
       if (userId !== user._id) {
         setIsTyping(typingStatus);
+      }
+    });
+
+    socketRef.current.on('new_message', (incomingMessage) => {
+      if (incomingMessage.swap === id) {
+        setMessages((prev) => {
+          if (prev.some(m => m._id === incomingMessage._id)) return prev;
+          return [...prev, incomingMessage];
+        });
+        scrollToBottom();
       }
     });
 
@@ -139,7 +156,12 @@ const Chat = () => {
                 <div className="relative">
                   <div className="w-10 h-10 rounded-full bg-[#1c1c28] border border-white/15 overflow-hidden flex items-center justify-center font-mono text-sm text-[#c8ff00]">
                     {otherUser?.profileImage ? (
-                      <img src={otherUser.profileImage} alt={otherUser.name} className="w-full h-full object-cover" />
+                      <img 
+                        src={otherUser.profileImage} 
+                        alt={otherUser.name} 
+                        className="w-full h-full object-cover" 
+                        onError={(e) => handleAvatarError(e)}
+                      />
                     ) : (
                       otherUser?.name?.[0] || 'S'
                     )}

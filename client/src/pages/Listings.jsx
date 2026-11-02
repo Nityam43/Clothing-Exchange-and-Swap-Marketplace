@@ -37,6 +37,7 @@ const Listings = () => {
       if (filters.city) params.append('city', filters.city);
       if (filters.brand) params.append('brand', filters.brand);
       if (filters.sort) params.append('sort', filters.sort);
+      params.append('limit', '100');
 
       const res = await axios.get(`/api/listings?${params.toString()}`);
       setListings(res.data.data.listings || []);

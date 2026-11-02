@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, Users, ShoppingBag, AlertTriangle, Shield, Zap } from 'lucide-react';
+import { LayoutDashboard, Users, ShoppingBag, AlertTriangle, Shield, Zap, ArrowLeftRight } from 'lucide-react';
 
 export const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -28,6 +28,7 @@ export const AdminRoute = () => {
     { to: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
     { to: '/admin/users', label: 'Users', icon: Users },
     { to: '/admin/listings', label: 'Listings', icon: ShoppingBag },
+    { to: '/admin/swaps', label: 'Swaps Monitor', icon: ArrowLeftRight },
     { to: '/admin/reports', label: 'Reports & Disputes', icon: AlertTriangle },
   ];
 

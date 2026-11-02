@@ -15,6 +15,8 @@ import EditListing from './pages/EditListing';
 import ListingDetails from './pages/ListingDetails';
 import SwapDetails from './pages/SwapDetails';
 import Chat from './pages/Chat';
+import Conversations from './pages/Conversations';
+import SwapCalculator from './pages/SwapCalculator';
 import Profile from './pages/Profile';
 import Footer from './components/Footer';
 import BottomDock from './components/BottomDock';
@@ -23,6 +25,7 @@ import BottomDock from './components/BottomDock';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminListings from './pages/admin/AdminListings';
+import AdminSwaps from './pages/admin/AdminSwaps';
 import AdminReports from './pages/admin/AdminReports';
 
 function App() {
@@ -39,6 +42,7 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/listings" element={<Listings />} />
               <Route path="/listings/:id" element={<ListingDetails />} />
+              <Route path="/calculator" element={<SwapCalculator />} />
 
               <Route path="/profile/:id" element={<Profile />} />
 
@@ -48,6 +52,7 @@ function App() {
                 <Route path="/listings/create" element={<CreateListing />} />
                 <Route path="/listings/:id/edit" element={<EditListing />} />
                 <Route path="/swaps/:id" element={<SwapDetails />} />
+                <Route path="/chat" element={<Conversations />} />
                 <Route path="/chat/:id" element={<Chat />} />
               </Route>
 
@@ -56,6 +61,7 @@ function App() {
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/users" element={<AdminUsers />} />
                 <Route path="/admin/listings" element={<AdminListings />} />
+                <Route path="/admin/swaps" element={<AdminSwaps />} />
                 <Route path="/admin/reports" element={<AdminReports />} />
               </Route>
             </Routes>

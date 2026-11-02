@@ -42,7 +42,7 @@ const uploadToCloudinary = (buffer, folder = 'clothing-swap') => {
 // @route   GET /api/listings
 exports.getListings = async (req, res, next) => {
   try {
-    const { search, category, size, brand, condition, city, state, minValue, maxValue, sort, page = 1, limit = 12, status } = req.query;
+    const { search, category, size, brand, condition, city, state, minValue, maxValue, sort, page = 1, limit = 100, status } = req.query;
     const filter = {};
 
     // Only show available listings by default (unless admin or owner filtering)
@@ -77,7 +77,7 @@ exports.getListings = async (req, res, next) => {
     else if (sort === 'price_high') sortOption = { estimatedValue: -1 };
 
     const pageNum = Math.max(1, parseInt(page));
-    const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
+    const limitNum = Math.min(200, Math.max(1, parseInt(limit)));
     const skip = (pageNum - 1) * limitNum;
 
     const [listings, total] = await Promise.all([
@@ -127,7 +127,7 @@ exports.getListing = async (req, res, next) => {
 // @route   POST /api/listings
 exports.createListing = async (req, res, next) => {
   try {
-    const { title, description, category, brand, size, condition, city, state } = req.body;
+    const { title, description, category, brand, size, condition, city, state, estimatedValue: customEstimatedValue } = req.body;
 
     if (!title || !description || !category || !size || !condition) {
       throw new AppError('Title, description, category, size, and condition are required', 422);
@@ -163,8 +163,10 @@ exports.createListing = async (req, res, next) => {
       images = [{ url: `https://placehold.co/600x600/1a1a2e/16db65?text=${encodeURIComponent(category)}`, publicId: '' }];
     }
 
-    // Calculate estimated value
-    const estimatedValue = calculateValue(category, brand, condition);
+    // Calculate estimated value, allowing user to set their own estimated swap value
+    const autoCalculatedValue = calculateValue(category, brand, condition);
+    const parsedCustom = Number(customEstimatedValue);
+    const estimatedValue = (!isNaN(parsedCustom) && parsedCustom > 0) ? parsedCustom : autoCalculatedValue;
 
     const listing = await Listing.create({
       owner: req.user._id,
@@ -212,7 +214,7 @@ exports.updateListing = async (req, res, next) => {
       throw new AppError('Cannot edit a swapped listing', 409);
     }
 
-    const { title, description, category, brand, size, condition, city, state } = req.body;
+    const { title, description, category, brand, size, condition, city, state, estimatedValue: customEstimatedValue } = req.body;
 
     if (title) listing.title = title;
     if (description) listing.description = description;
@@ -223,12 +225,17 @@ exports.updateListing = async (req, res, next) => {
     if (city) listing.city = city;
     if (state) listing.state = state;
 
-    // Recalculate value if category/brand/condition changed
-    listing.estimatedValue = calculateValue(
-      listing.category,
-      listing.brand,
-      listing.condition
-    );
+    // Set custom estimated value or recalculate value if category/brand/condition changed
+    const parsedCustom = Number(customEstimatedValue);
+    if (!isNaN(parsedCustom) && parsedCustom > 0) {
+      listing.estimatedValue = parsedCustom;
+    } else if (category || brand || condition) {
+      listing.estimatedValue = calculateValue(
+        listing.category,
+        listing.brand,
+        listing.condition
+      );
+    }
 
     // Handle new images with local storage fallback
     if (req.files && req.files.length > 0) {

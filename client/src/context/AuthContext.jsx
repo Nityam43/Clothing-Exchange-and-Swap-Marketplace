@@ -10,28 +10,51 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   // Configure global axios defaults
+  // If VITE_API_URL is set, use it; otherwise in development, fallback to direct port 5000 or proxy
   axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
   axios.defaults.withCredentials = true;
 
-  // Intercept responses for auth errors
+  // Sync token from localStorage on initial load
+  const initialToken = localStorage.getItem('auth_token');
+  if (initialToken) {
+    axios.defaults.headers.common['Authorization'] = `Bearer ${initialToken}`;
+  }
+
+  // Request interceptor: ensure Authorization header is always attached if token exists
   useEffect(() => {
-    const interceptor = axios.interceptors.response.use(
+    const reqInterceptor = axios.interceptors.request.use((config) => {
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    });
+
+    const resInterceptor = axios.interceptors.response.use(
       (response) => response,
       (error) => {
         if (error.response?.status === 401) {
+          localStorage.removeItem('auth_token');
+          delete axios.defaults.headers.common['Authorization'];
           setUser(null);
         }
         return Promise.reject(error);
       }
     );
-    return () => axios.interceptors.response.eject(interceptor);
+
+    return () => {
+      axios.interceptors.request.eject(reqInterceptor);
+      axios.interceptors.response.eject(resInterceptor);
+    };
   }, []);
 
   // Check auth on mount
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const res = await axios.get('/api/auth/me');
+        const token = localStorage.getItem('auth_token');
+        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+        const res = await axios.get('/api/auth/me', config);
         setUser(res.data.data.user);
       } catch (error) {
         setUser(null);
@@ -43,19 +66,47 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    const res = await axios.post('/api/auth/login', { email, password });
-    setUser(res.data.data.user);
+    const res = await axios.post('/api/auth/login', { 
+      email: email.trim().toLowerCase(), 
+      password 
+    });
+
+    const userData = res.data?.data?.user;
+    const token = res.data?.data?.token;
+
+    if (token) {
+      localStorage.setItem('auth_token', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    }
+
+    setUser(userData);
     return res.data;
   };
 
   const register = async (userData) => {
-    const res = await axios.post('/api/auth/register', userData);
-    setUser(res.data.data.user);
+    const res = await axios.post('/api/auth/register', {
+      ...userData,
+      email: userData.email.trim().toLowerCase()
+    });
+
+    const newUser = res.data?.data?.user;
+    const token = res.data?.data?.token;
+
+    if (token) {
+      localStorage.setItem('auth_token', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    }
+
+    setUser(newUser);
     return res.data;
   };
 
   const logout = async () => {
-    await axios.post('/api/auth/logout');
+    try {
+      await axios.post('/api/auth/logout');
+    } catch (_) {}
+    localStorage.removeItem('auth_token');
+    delete axios.defaults.headers.common['Authorization'];
     setUser(null);
   };
 

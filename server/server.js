@@ -6,10 +6,36 @@ const jwt = require('jsonwebtoken');
 const app = require('./app');
 const connectDB = require('./config/db');
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB & ensure admin
+connectDB().then(async () => {
+  try {
+    const User = require('./models/User');
+    const existingAdmin = await User.findOne({ email: 'admin@swapgrid.com' });
+    if (!existingAdmin) {
+      await User.create({
+        name: 'Aether Grid Admin',
+        email: 'admin@swapgrid.com',
+        password: 'Admin@123',
+        role: 'ADMIN',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        bio: 'Chief Grid Moderator & Platform Controller'
+      });
+      console.log('✓ Default Admin ready: admin@swapgrid.com / Admin@123');
+    }
+  } catch (err) {
+    console.error('Admin init check:', err.message);
+  }
+});
 
 const server = http.createServer(app);
+
+// Helper to extract cookie from handshake header
+const parseCookieToken = (cookieHeader) => {
+  if (!cookieHeader) return null;
+  const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+};
 
 // Setup Socket.IO for real-time chat
 const io = new Server(server, {
@@ -22,8 +48,12 @@ const io = new Server(server, {
 // Socket Authentication Middleware
 io.use((socket, next) => {
   try {
-    // Get token from handshake auth or query
-    const token = socket.handshake.auth.token || socket.handshake.query.token;
+    // Get token from handshake auth, query, or httpOnly cookie header
+    let token = socket.handshake.auth?.token || socket.handshake.query?.token;
+    if (!token && socket.handshake.headers?.cookie) {
+      token = parseCookieToken(socket.handshake.headers.cookie);
+    }
+    
     if (!token) return next(new Error('Authentication error: No token provided'));
     
     const decoded = jwt.verify(token, process.env.JWT_SECRET);

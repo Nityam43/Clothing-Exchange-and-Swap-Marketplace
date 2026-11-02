@@ -1,6 +1,22 @@
+const fs = require('fs');
+const path = require('path');
 const User = require('../models/User');
 const Listing = require('../models/Listing');
 const { AppError } = require('../middleware/errorMiddleware');
+
+const uploadsDir = path.join(__dirname, '../uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const saveLocalProfileImage = (file) => {
+  const ext = path.extname(file.originalname) || '.jpg';
+  const filename = `avatar-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+  const filepath = path.join(uploadsDir, filename);
+  fs.writeFileSync(filepath, file.buffer);
+  const baseUrl = process.env.SERVER_URL || `http://localhost:${process.env.PORT || 5000}`;
+  return `${baseUrl}/uploads/${filename}`;
+};
 
 // @desc    Get user profile
 // @route   GET /api/users/:id
@@ -35,17 +51,31 @@ exports.updateProfile = async (req, res, next) => {
     if (city !== undefined) user.city = city;
     if (state !== undefined) user.state = state;
 
-    // Handle profile image upload
+    // Handle profile image upload with local fallback
     if (req.file) {
-      const cloudinary = require('../config/cloudinary');
-      const result = await new Promise((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
-          { folder: 'clothing-swap/profiles', transformation: [{ width: 400, height: 400, crop: 'fill', gravity: 'face' }] },
-          (error, result) => { if (error) reject(error); else resolve(result); }
-        );
-        stream.end(req.file.buffer);
-      });
-      user.profileImage = result.secure_url;
+      const cloudinaryConfigured = process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_CLOUD_NAME !== 'demo' &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_KEY !== 'demo';
+
+      if (cloudinaryConfigured) {
+        try {
+          const cloudinary = require('../config/cloudinary');
+          const result = await new Promise((resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+              { folder: 'clothing-swap/profiles', transformation: [{ width: 400, height: 400, crop: 'fill', gravity: 'face' }] },
+              (error, result) => { if (error) reject(error); else resolve(result); }
+            );
+            stream.end(req.file.buffer);
+          });
+          user.profileImage = result.secure_url;
+        } catch (uploadErr) {
+          console.warn('[WARN] Cloudinary profile upload failed, saving locally:', uploadErr.message);
+          user.profileImage = saveLocalProfileImage(req.file);
+        }
+      } else {
+        user.profileImage = saveLocalProfileImage(req.file);
+      }
     }
 
     await user.save();

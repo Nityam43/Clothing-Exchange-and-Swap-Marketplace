@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { ArrowRightLeft, Check, X, Ban, MessageSquare, ShieldAlert, Loader2, Zap, Scale, ChevronRight } from 'lucide-react';
 import { formatCurrency } from '../utils/formatCurrency';
+import { handleImageError } from '../utils/imageFallback';
 
 const SwapDetails = () => {
   const { id } = useParams();
@@ -140,10 +141,11 @@ const SwapDetails = () => {
                         src={swap.offeredItem?.images?.[0]?.url || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400'} 
                         alt="" 
                         className="w-full h-full object-cover" 
+                        onError={(e) => handleImageError(e)}
                       />
                       <div className="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-md text-[#c8ff00] font-mono font-bold text-xs px-2.5 py-0.5 rounded-full border border-white/10 flex items-center gap-1">
                         <Zap size={11} fill="#c8ff00" />
-                        {Math.round(swap.offeredValue)} SVP
+                        {formatCurrency(swap.offeredValue)}
                       </div>
                     </div>
 
@@ -176,10 +178,11 @@ const SwapDetails = () => {
                         src={swap.requestedItem?.images?.[0]?.url || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=400'} 
                         alt="" 
                         className="w-full h-full object-cover" 
+                        onError={(e) => handleImageError(e)}
                       />
                       <div className="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-md text-[#c8ff00] font-mono font-bold text-xs px-2.5 py-0.5 rounded-full border border-white/10 flex items-center gap-1">
                         <Zap size={11} fill="#c8ff00" />
-                        {Math.round(swap.requestedValue)} SVP
+                        {formatCurrency(swap.requestedValue)}
                       </div>
                     </div>
 

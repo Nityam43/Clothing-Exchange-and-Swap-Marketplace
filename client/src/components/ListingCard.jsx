@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Zap } from 'lucide-react';
 import { formatCurrency } from '../utils/formatCurrency';
+import { handleImageError, handleAvatarError, FALLBACK_IMAGE } from '../utils/imageFallback';
 
 const ListingCard = ({ listing }) => {
   const isSwapped = listing.status === 'SWAPPED';
@@ -41,6 +42,7 @@ const ListingCard = ({ listing }) => {
           alt={listing.title}
           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           loading="lazy"
+          onError={(e) => handleImageError(e)}
         />
 
         {/* Gradient dark scrim for contrast at top and bottom */}
@@ -53,10 +55,10 @@ const ListingCard = ({ listing }) => {
             {getConditionBadge(listing.condition)}
           </span>
 
-          {/* SVP Badge */}
+          {/* Price Badge in Dollar */}
           <span className="bg-[#0e0e14]/80 backdrop-blur-md border border-white/15 text-[#c8ff00] text-xs font-mono font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
             <Zap size={11} fill="#c8ff00" className="text-[#c8ff00]" />
-            {listing.estimatedValue ? `${Math.round(listing.estimatedValue)} SVP` : '250 SVP'}
+            {formatCurrency(listing.estimatedValue || 250)}
           </span>
         </div>
 
@@ -91,6 +93,7 @@ const ListingCard = ({ listing }) => {
                 src={ownerAvatar}
                 alt={ownerName}
                 className="w-5 h-5 rounded-full object-cover ring-1 ring-white/10 flex-shrink-0"
+                onError={(e) => handleAvatarError(e)}
               />
             ) : (
               <div className="w-5 h-5 rounded-full bg-[#1e1e2c] text-zinc-400 flex items-center justify-center text-[10px] font-mono flex-shrink-0">

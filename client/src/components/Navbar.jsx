@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { MapPin, Zap, User, LogOut, LayoutDashboard, Shield, ChevronDown } from 'lucide-react';
+import { MapPin, Zap, User, LogOut, LayoutDashboard, Shield, ChevronDown, Calculator, MessageSquare } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
@@ -43,14 +43,24 @@ const Navbar = () => {
               <span className="truncate max-w-[180px]">{userLocation}</span>
             </div>
 
-            {/* SVP Points Indicator (From Screenshot 1) */}
+            {/* Valuation Points Indicator */}
             <Link 
               to={isAuthenticated ? "/dashboard" : "/login"}
               className="flex items-center gap-1.5 bg-[#12121a] hover:bg-[#181824] border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold text-[#c8ff00] transition-colors shadow-[0_0_12px_rgba(200,255,0,0.08)]"
-              title="Swap Value Points"
+              title="Digital Wardrobe Valuation"
             >
               <Zap size={13} fill="#c8ff00" className="text-[#c8ff00]" />
-              <span>{userSVP} SVP</span>
+              <span>${userSVP}</span>
+            </Link>
+
+            {/* Swap Value Calculator Shortcut */}
+            <Link 
+              to="/calculator"
+              className="hidden sm:flex items-center gap-1.5 bg-[#12121a] hover:bg-[#181824] hover:border-[#c8ff00]/40 border border-white/10 px-3 py-1.5 rounded-full text-xs font-mono text-zinc-300 hover:text-white transition-all"
+              title="Swap Value Points Calculator"
+            >
+              <Calculator size={13} className="text-[#c8ff00]" />
+              <span className="hidden md:inline">Calculator</span>
             </Link>
 
             {isAuthenticated ? (
@@ -101,6 +111,22 @@ const Navbar = () => {
                           className="flex items-center gap-2 px-4 py-2.5 text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
                         >
                           <LayoutDashboard size={14} /> Control Grid
+                        </Link>
+
+                        <Link 
+                          to={localStorage.getItem('last_chat_id') ? `/chat/${localStorage.getItem('last_chat_id')}` : "/chat"} 
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
+                        >
+                          <MessageSquare size={14} className="text-[#c8ff00]" /> Negotiation Chat
+                        </Link>
+
+                        <Link 
+                          to="/calculator" 
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
+                        >
+                          <Calculator size={14} className="text-[#a78bfa]" /> SVP Calculator
                         </Link>
 
                         {user?.role === 'ADMIN' && (

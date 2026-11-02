@@ -45,9 +45,9 @@ const BottomDock = () => {
           <ArrowLeftRight size={19} />
         </Link>
 
-        {/* Chat / Messages */}
+        {/* Chat / Messages - opens previous chat opened by that particular user */}
         <Link
-          to={isAuthenticated ? "/dashboard" : "/login"}
+          to={isAuthenticated ? (localStorage.getItem('last_chat_id') ? `/chat/${localStorage.getItem('last_chat_id')}` : "/chat") : "/login"}
           title="Negotiations"
           className={`relative p-2.5 rounded-full transition-all duration-300 flex items-center justify-center ${
             currentPath.startsWith('/chat')

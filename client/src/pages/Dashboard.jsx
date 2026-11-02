@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 const Dashboard = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
+  const [historyFilter, setHistoryFilter] = useState('ALL');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,11 +26,18 @@ const Dashboard = () => {
       
       const listings = listingsRes.data.data.listings || [];
       const swaps = swapsRes.data.data.swaps || [];
+      const currentUid = user?._id?.toString();
 
       setData({
         listings,
-        incomingSwaps: swaps.filter(s => s.receiver._id === user._id && ['PENDING', 'NEGOTIATING'].includes(s.status)),
-        sentSwaps: swaps.filter(s => s.requester._id === user._id && ['PENDING', 'NEGOTIATING'].includes(s.status)),
+        incomingSwaps: swaps.filter(s => {
+          const recId = (s.receiver?._id || s.receiver)?.toString();
+          return recId === currentUid && ['PENDING', 'NEGOTIATING'].includes(s.status);
+        }),
+        sentSwaps: swaps.filter(s => {
+          const reqId = (s.requester?._id || s.requester)?.toString();
+          return reqId === currentUid && ['PENDING', 'NEGOTIATING'].includes(s.status);
+        }),
         historySwaps: swaps.filter(s => ['ACCEPTED', 'COMPLETED', 'REJECTED', 'CANCELLED'].includes(s.status))
       });
     } catch (err) {
@@ -217,21 +225,65 @@ const Dashboard = () => {
           )}
 
           {/* HISTORY TAB */}
-          {activeTab === 'history' && (
-            <div>
-              {data.historySwaps.length === 0 ? (
-                <div className="bg-[#111118] rounded-3xl border border-white/10 p-12 text-center max-w-lg mx-auto">
-                  <Clock className="mx-auto h-12 w-12 text-zinc-600 mb-4" />
-                  <h3 className="font-['Syne',sans-serif] text-lg font-bold text-white mb-2">No Archived Cycles</h3>
-                  <p className="text-xs font-sans text-zinc-400">Completed and terminated swap records will be archived here.</p>
+          {activeTab === 'history' && (() => {
+            const filteredHistory = data.historySwaps.filter(swap => {
+              if (historyFilter === 'COMPLETED') return swap.status === 'COMPLETED';
+              if (historyFilter === 'ACCEPTED') return swap.status === 'ACCEPTED';
+              if (historyFilter === 'TERMINATED') return swap.status === 'REJECTED' || swap.status === 'CANCELLED';
+              return true;
+            });
+
+            const completedCount = data.historySwaps.filter(s => s.status === 'COMPLETED').length;
+            const completedVolume = data.historySwaps
+              .filter(s => s.status === 'COMPLETED')
+              .reduce((acc, s) => acc + (s.offeredValue || 0) + (s.requestedValue || 0), 0);
+
+            return (
+              <div className="space-y-6">
+                {/* History Sub-filter & Metrics Bar */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#111118]/80 backdrop-blur-xl p-4 rounded-2xl border border-white/10">
+                  <div className="flex flex-wrap gap-1.5 font-mono text-xs">
+                    {[
+                      { id: 'ALL', label: 'All Archived' },
+                      { id: 'COMPLETED', label: 'Completed Cycles' },
+                      { id: 'ACCEPTED', label: 'Accepted Agreements' },
+                      { id: 'TERMINATED', label: 'Terminated / Rejected' }
+                    ].map(f => (
+                      <button
+                        key={f.id}
+                        onClick={() => setHistoryFilter(f.id)}
+                        className={`px-3 py-1.5 rounded-xl border transition-all ${
+                          historyFilter === f.id
+                            ? 'bg-[#c8ff00] text-black font-bold border-[#c8ff00] shadow-[0_0_12px_rgba(200,255,0,0.25)]'
+                            : 'bg-[#161622] text-zinc-400 border-white/5 hover:text-white'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="text-xs font-mono text-zinc-400 flex items-center gap-3">
+                    <span>Completed: <strong className="text-white">{completedCount}</strong></span>
+                    <span className="text-zinc-600">|</span>
+                    <span>Value Circulated: <strong className="text-[#c8ff00]">{completedVolume} SVP</strong></span>
+                  </div>
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {data.historySwaps.map(swap => <SwapCard key={swap._id} swap={swap} currentUserId={user._id} />)}
-                </div>
-              )}
-            </div>
-          )}
+
+                {filteredHistory.length === 0 ? (
+                  <div className="bg-[#111118] rounded-3xl border border-white/10 p-12 text-center max-w-lg mx-auto">
+                    <Clock className="mx-auto h-12 w-12 text-zinc-600 mb-4" />
+                    <h3 className="font-['Syne',sans-serif] text-lg font-bold text-white mb-2">No Matching Records</h3>
+                    <p className="text-xs font-sans text-zinc-400">No swap transactions match this lifecycle filter.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredHistory.map(swap => <SwapCard key={swap._id} swap={swap} currentUserId={user._id} />)}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
         </div>
       </div>

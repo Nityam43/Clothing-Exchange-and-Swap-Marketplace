@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import { MapPin, Tag, ShieldCheck, ArrowRightLeft, Loader2, Sparkles, TrendingUp, Zap, ChevronRight, X } from 'lucide-react';
+import { MapPin, Tag, ShieldCheck, ArrowRightLeft, Loader2, Sparkles, TrendingUp, Zap, ChevronRight, X, Calculator } from 'lucide-react';
 import { formatCurrency } from '../utils/formatCurrency';
+import { computeFairness } from '../utils/calculator';
+import { handleImageError, handleAvatarError } from '../utils/imageFallback';
 
 const ListingDetails = () => {
   const { id } = useParams();
@@ -132,6 +134,7 @@ const ListingDetails = () => {
                 src={listing.images[0]?.url || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800'} 
                 alt={listing.title} 
                 className="max-h-[520px] w-auto max-w-full object-contain rounded-2xl drop-shadow-[0_15px_35px_rgba(0,0,0,0.9)]"
+                onError={(e) => handleImageError(e)}
               />
 
               {/* Status Pill on image */}
@@ -168,17 +171,27 @@ const ListingDetails = () => {
                   {listing.title}
                 </h1>
 
-                {/* SVP Valuation Banner */}
-                <div className="inline-flex items-center gap-2 bg-[#141420] border border-white/10 rounded-2xl px-4 py-2.5 mb-8 shadow-sm">
-                  <div className="w-8 h-8 rounded-xl bg-[#c8ff00] text-black flex items-center justify-center font-bold">
-                    <Zap size={16} fill="black" />
+                {/* SVP Valuation Banner with Calculator Link */}
+                <div className="flex flex-wrap items-center gap-3 mb-8">
+                  <div className="inline-flex items-center gap-2 bg-[#141420] border border-white/10 rounded-2xl px-4 py-2.5 shadow-sm">
+                    <div className="w-8 h-8 rounded-xl bg-[#c8ff00] text-black flex items-center justify-center font-bold">
+                      <Zap size={16} fill="black" />
+                    </div>
+                    <div>
+                      <p className="font-mono text-[10px] uppercase text-zinc-400">Assigned Swap Value</p>
+                      <p className="font-mono text-lg font-bold text-[#c8ff00] leading-none mt-0.5">
+                        {formatCurrency(listing.estimatedValue)}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase text-zinc-400">Assigned Swap Value</p>
-                    <p className="font-mono text-lg font-bold text-[#c8ff00] leading-none mt-0.5">
-                      {formatCurrency(listing.estimatedValue)}
-                    </p>
-                  </div>
+
+                  <Link
+                    to="/calculator"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-[#12121e] hover:bg-[#181826] border border-white/10 text-xs font-mono text-zinc-300 hover:text-white transition-all"
+                  >
+                    <Calculator size={14} className="text-[#c8ff00]" />
+                    <span>Test Swap Parity</span>
+                  </Link>
                 </div>
 
                 {/* Telemetry Matrix Grid */}
@@ -224,7 +237,12 @@ const ListingDetails = () => {
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full overflow-hidden bg-[#1c1c28] border border-white/15 flex-shrink-0">
                       {listing.owner.profileImage ? (
-                        <img src={listing.owner.profileImage} alt={listing.owner.name} className="w-full h-full object-cover" />
+                        <img 
+                          src={listing.owner.profileImage} 
+                          alt={listing.owner.name} 
+                          className="w-full h-full object-cover" 
+                          onError={(e) => handleAvatarError(e)}
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-[#c8ff00] font-mono text-sm font-bold">
                           {listing.owner.name?.charAt(0) || 'U'}
@@ -293,6 +311,7 @@ const ListingDetails = () => {
                       src={match.images?.[0]?.url || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=300'}
                       alt={match.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onError={(e) => handleImageError(e)}
                     />
                     <span className="absolute top-2 right-2 bg-black/70 backdrop-blur-sm text-[#c8ff00] text-[10px] font-mono px-2 py-0.5 rounded-full border border-white/10">
                       ⚡ {Math.round(match.estimatedValue)} SVP
@@ -355,7 +374,12 @@ const ListingDetails = () => {
                       }`}
                     >
                       <div className="w-14 h-14 rounded-xl bg-[#1c1c28] overflow-hidden flex-shrink-0 border border-white/10">
-                        <img src={item.images[0]?.url} className="w-full h-full object-cover" alt="" />
+                        <img 
+                          src={item.images[0]?.url} 
+                          className="w-full h-full object-cover" 
+                          alt="" 
+                          onError={(e) => handleImageError(e)}
+                        />
                       </div>
                       <div className="flex-grow min-w-0">
                         <h4 className="font-semibold text-white text-xs truncate">{item.title}</h4>
@@ -373,8 +397,23 @@ const ListingDetails = () => {
                 </div>
               )}
 
+              {selectedListing && (() => {
+                const chosen = myAvailableListings.find(l => l._id === selectedListing);
+                const fairness = chosen ? computeFairness(chosen.estimatedValue, listing.estimatedValue) : null;
+                return (
+                  <div className="mt-4 p-3.5 rounded-2xl bg-[#141420] border border-white/10 flex items-center justify-between text-xs font-mono">
+                    <span className="text-zinc-300">
+                      Trade Parity: <strong className="text-white">{fairness?.label}</strong>
+                    </span>
+                    <span className="font-bold text-[#c8ff00]">
+                      {fairness?.percentage}% Variance
+                    </span>
+                  </div>
+                );
+              })()}
+
               {selectedListing && (
-                <div className="mt-5">
+                <div className="mt-4">
                   <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">P2P Note (Optional)</label>
                   <textarea 
                     className="input-field resize-none text-xs" 
