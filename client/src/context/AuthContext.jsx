@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { detectLocation, getCachedLocation, formatLocation } from '../utils/locationService';
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 const AuthContext = createContext();
 
@@ -13,8 +14,8 @@ export const AuthProvider = ({ children }) => {
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
 
   // Configure global axios defaults
-  // If VITE_API_URL is set, use it; otherwise in development, fallback to direct port 5000 or proxy
-  axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+  // Uses VITE_API_URL, auto-detects Render backend in production, or falls back to localhost:5000 in dev
+  axios.defaults.baseURL = getApiBaseUrl();
   axios.defaults.withCredentials = true;
 
   // Sync token from localStorage on initial load

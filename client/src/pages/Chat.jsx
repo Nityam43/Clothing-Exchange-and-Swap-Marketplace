@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
+import { getApiBaseUrl } from '../utils/apiConfig';
 import { Send, ArrowLeft, Info, Loader2, Zap, ShieldCheck } from 'lucide-react';
 import { handleAvatarError } from '../utils/imageFallback';
 
@@ -30,7 +31,7 @@ const Chat = () => {
 
     const token = localStorage.getItem('auth_token');
 
-    socketRef.current = io(import.meta.env.VITE_API_URL || 'http://localhost:5000', {
+    socketRef.current = io(getApiBaseUrl(), {
       withCredentials: true,
       auth: { token }
     });
