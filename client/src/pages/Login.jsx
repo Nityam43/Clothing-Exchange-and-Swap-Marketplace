@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogIn, Mail, Lock, Loader2, Zap, Shield, User } from 'lucide-react';
+import { LogIn, Mail, Lock, Loader2, Zap } from 'lucide-react';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -15,16 +15,13 @@ const Login = () => {
   const from = location.state?.from?.pathname || '/dashboard';
   const targetDestination = from && from !== '/login' ? from : '/dashboard';
 
-  const handleSubmit = async (e, customEmail, customPass) => {
+  const handleSubmit = async (e) => {
     if (e) e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    const targetEmail = (customEmail || email).trim().toLowerCase();
-    const targetPass = customPass || password;
-
     try {
-      const res = await login(targetEmail, targetPass);
+      const res = await login(email.trim().toLowerCase(), password);
       const userRole = res?.data?.user?.role;
       if (userRole === 'ADMIN') {
         navigate('/admin', { replace: true });
@@ -36,12 +33,6 @@ const Login = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const fillQuickDemo = (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    handleSubmit(null, demoEmail, demoPassword);
   };
 
   return (
@@ -60,31 +51,6 @@ const Login = () => {
               Join the barter network
             </Link>
           </p>
-        </div>
-
-        {/* Quick Demo Credentials Bar */}
-        <div className="bg-[#141420] border border-white/10 rounded-2xl p-3.5 space-y-2">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 text-center">
-            One-Click Evaluator &amp; Role Access
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => fillQuickDemo('admin@swapgrid.com', 'Admin@123')}
-              className="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-[#c8ff00]/10 hover:bg-[#c8ff00]/20 border border-[#c8ff00]/30 text-[#c8ff00] text-[11px] font-mono font-bold transition-all"
-            >
-              <Shield size={13} />
-              <span>Admin Demo</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillQuickDemo('ishaan@example.com', 'password123')}
-              className="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-[11px] font-mono font-medium transition-all"
-            >
-              <User size={13} />
-              <span>Swapper Demo</span>
-            </button>
-          </div>
         </div>
 
         {error && (

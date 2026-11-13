@@ -61,7 +61,7 @@ const Footer = () => {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500">Active Node</span>
-                <span className="text-zinc-300">Mumbai-Primary</span>
+                <span className="text-zinc-300">Cloud-Primary</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500">Protocol Version</span>

@@ -17,8 +17,8 @@ connectDB().then(async () => {
         email: 'admin@swapgrid.com',
         password: 'Admin@123',
         role: 'ADMIN',
-        city: 'Mumbai',
-        state: 'Maharashtra',
+        city: 'All India',
+        state: 'HQ',
         bio: 'Chief Grid Moderator & Platform Controller'
       });
       console.log('✓ Default Admin ready: admin@swapgrid.com / Admin@123');

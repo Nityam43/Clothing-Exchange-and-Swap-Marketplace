@@ -26,7 +26,7 @@ const ListingCard = ({ listing }) => {
   const imageUrl = listing.images?.[0]?.url || listing.images?.[0] || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&auto=format&fit=crop&q=80';
   const ownerName = listing.user?.name || 'Swapper';
   const ownerAvatar = listing.user?.profileImage;
-  const locationText = listing.city ? `${listing.city}${listing.state ? `, ${listing.state}` : ''}` : 'Mumbai Grid';
+  const locationText = listing.city ? `${listing.city}${listing.state ? `, ${listing.state}` : ''}` : 'India';
 
   return (
     <Link

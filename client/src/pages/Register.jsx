@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, User, MapPin, Loader2, LocateFixed, CheckCircle2, Zap } from 'lucide-react';
+import { detectLocation as detectCurrentLocation } from '../utils/locationService';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -23,13 +24,12 @@ const Register = () => {
   const detectLocation = async () => {
     setDetectingLocation(true);
     try {
-      const res = await fetch('https://ipapi.co/json/');
-      const data = await res.json();
-      if (data.city && data.region) {
+      const loc = await detectCurrentLocation();
+      if (loc && loc.city) {
         setFormData(prev => ({
           ...prev,
-          city: data.city,
-          state: data.region
+          city: loc.city,
+          state: loc.state || ''
         }));
         setLocationDetected(true);
       }
@@ -165,7 +165,7 @@ const Register = () => {
                   value={formData.city}
                   onChange={handleChange}
                   className="input-field pl-9 text-xs"
-                  placeholder="Mumbai"
+                  placeholder="e.g. Mumbai, Delhi, Bengaluru"
                 />
               </div>
             </div>

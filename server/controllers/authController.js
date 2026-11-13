@@ -73,6 +73,16 @@ exports.login = async (req, res, next) => {
       throw new AppError('Invalid credentials', 401);
     }
 
+    // Update location telemetry if detected location is provided
+    const { city, state } = req.body;
+    if (city && city.trim() && city !== 'Location not set') {
+      user.city = city.trim();
+      if (state && state.trim()) {
+        user.state = state.trim();
+      }
+      await user.save();
+    }
+
     const token = generateToken(user._id);
     res.cookie('token', token, cookieOptions);
 

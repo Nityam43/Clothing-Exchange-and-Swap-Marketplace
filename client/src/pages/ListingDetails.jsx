@@ -162,7 +162,7 @@ const ListingDetails = () => {
                     {listing.brand || 'ARCHIVE PIECE'}
                   </p>
                   <span className="font-mono text-xs text-zinc-500 uppercase">
-                    NODE // {listing.city || 'MUMBAI'}
+                    NODE // {listing.city || 'INDIA'}
                   </span>
                 </div>
 

@@ -65,7 +65,7 @@ const Dashboard = () => {
           <div>
             <div className="flex items-center gap-2 mb-2 font-mono text-xs text-[#c8ff00]">
               <span className="w-2 h-2 rounded-full bg-[#c8ff00] animate-pulse"></span>
-              NODE TELEMETRY // {user?.city?.toUpperCase() || 'MUMBAI'}
+              NODE TELEMETRY // {user?.city?.toUpperCase() || 'GRID'}
             </div>
             <h1 className="font-['Syne',sans-serif] font-bold text-3xl sm:text-4xl text-white tracking-tight">
               Control Grid & Wardrobe

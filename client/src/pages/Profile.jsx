@@ -132,7 +132,7 @@ const Profile = () => {
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 mt-4 font-mono text-xs text-zinc-400">
                   <span className="flex items-center gap-1">
                     <MapPin size={13} className="text-[#a78bfa]" />
-                    {user.city || 'Mumbai'}, {user.state || 'MH'}
+                    {user.city || 'City'}, {user.state || 'State'}
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar size={13} className="text-[#c8ff00]" />

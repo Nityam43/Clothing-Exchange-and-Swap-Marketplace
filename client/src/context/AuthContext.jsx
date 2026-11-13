@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { detectLocation, getCachedLocation, formatLocation } from '../utils/locationService';
 
 const AuthContext = createContext();
 
@@ -8,6 +9,8 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [currentLocation, setCurrentLocation] = useState(() => getCachedLocation());
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
 
   // Configure global axios defaults
   // If VITE_API_URL is set, use it; otherwise in development, fallback to direct port 5000 or proxy
@@ -65,10 +68,39 @@ export const AuthProvider = ({ children }) => {
     checkAuth();
   }, []);
 
+  // Proactively detect user's current physical/network node location on mount
+  const refreshLocation = useCallback(async () => {
+    setIsDetectingLocation(true);
+    try {
+      const loc = await detectLocation();
+      if (loc) {
+        setCurrentLocation(loc);
+      }
+      return loc;
+    } catch (_) {
+      return null;
+    } finally {
+      setIsDetectingLocation(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshLocation();
+  }, [refreshLocation]);
+
   const login = async (email, password) => {
+    // Check location fresh on every login
+    let loc = currentLocation;
+    try {
+      loc = await detectLocation();
+      if (loc) setCurrentLocation(loc);
+    } catch (_) {}
+
     const res = await axios.post('/api/auth/login', { 
       email: email.trim().toLowerCase(), 
-      password 
+      password,
+      city: loc?.city || '',
+      state: loc?.state || ''
     });
 
     const userData = res.data?.data?.user;
@@ -84,9 +116,18 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async (userData) => {
+    // Check location fresh on every register
+    let loc = currentLocation;
+    try {
+      loc = await detectLocation();
+      if (loc) setCurrentLocation(loc);
+    } catch (_) {}
+
     const res = await axios.post('/api/auth/register', {
       ...userData,
-      email: userData.email.trim().toLowerCase()
+      email: userData.email.trim().toLowerCase(),
+      city: userData.city || loc?.city || '',
+      state: userData.state || loc?.state || ''
     });
 
     const newUser = res.data?.data?.user;
@@ -117,6 +158,9 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     loading,
+    currentLocation,
+    isDetectingLocation,
+    refreshLocation,
     login,
     register,
     logout,

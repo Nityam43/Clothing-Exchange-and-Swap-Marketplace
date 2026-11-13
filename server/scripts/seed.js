@@ -13,8 +13,8 @@ const users = [
     email: 'admin@swapgrid.com',
     password: 'Admin@123',
     role: 'ADMIN',
-    city: 'Mumbai',
-    state: 'Maharashtra',
+    city: 'All India',
+    state: 'HQ',
     bio: 'Chief Grid Moderator & Telemetry Controller. Supervising circular swaps, dispute arbitration, and platform health.',
     profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
     successfulSwaps: 18
@@ -23,8 +23,8 @@ const users = [
     name: 'Ishaan Vaghela',
     email: 'ishaan@example.com',
     password: 'password123',
-    city: 'Mumbai',
-    state: 'Maharashtra',
+    city: 'All India',
+    state: 'HQ',
     bio: 'Archival streetwear collector & denim restorer. Rotating vintage tees, workwear jackets, and Japanese selvedge.',
     profileImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
     successfulSwaps: 7

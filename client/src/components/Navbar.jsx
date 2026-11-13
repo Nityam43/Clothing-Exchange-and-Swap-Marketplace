@@ -5,7 +5,7 @@ import { MapPin, Zap, User, LogOut, LayoutDashboard, Shield, ChevronDown, Calcul
 import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
-  const { isAuthenticated, logout, user } = useAuth();
+  const { isAuthenticated, logout, user, currentLocation, isDetectingLocation, refreshLocation } = useAuth();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -15,7 +15,9 @@ const Navbar = () => {
     navigate('/');
   };
 
-  const userLocation = user?.city ? `${user.city}${user.state ? ` · ${user.state}` : ''}` : 'Mumbai · Bandra West';
+  const displayLocation = user?.city
+    ? `${user.city}${user.state ? ` · ${user.state}` : ''}`
+    : (currentLocation?.formatted || 'Detecting Location...');
   // Compute user SVP points from listings value or realistic community pool
   const userSVP = user ? '1,240' : '0';
 
@@ -37,11 +39,17 @@ const Navbar = () => {
           
           {/* Center / Right utilities */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Location Indicator Chip (From Screenshot 1) */}
-            <div className="hidden md:flex items-center gap-2 bg-[#12121a] hover:bg-[#181824] border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-mono text-zinc-300 transition-colors cursor-pointer">
-              <MapPin size={13} className="text-[#a78bfa]" />
-              <span className="truncate max-w-[180px]">{userLocation}</span>
-            </div>
+            {/* Location Indicator Chip (Auto-detects live IP/Node telemetry) */}
+            <button
+              type="button"
+              onClick={refreshLocation}
+              title="Click to refresh current node telemetry"
+              className="hidden md:flex items-center gap-2 bg-[#12121a] hover:bg-[#181824] hover:border-[#c8ff00]/40 border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-mono text-zinc-300 transition-all cursor-pointer group"
+            >
+              <MapPin size={13} className={`text-[#a78bfa] group-hover:text-[#c8ff00] transition-colors ${isDetectingLocation ? 'animate-bounce' : ''}`} />
+              <span className="truncate max-w-[180px]">{displayLocation}</span>
+              {isDetectingLocation && <span className="w-1.5 h-1.5 rounded-full bg-[#c8ff00] animate-ping" />}
+            </button>
 
             {/* Valuation Points Indicator */}
             <Link 

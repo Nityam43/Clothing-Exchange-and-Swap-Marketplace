@@ -223,7 +223,7 @@ const Home = () => {
                       Zara Trench ⇄ Nuptse 700
                     </p>
                     <p className="text-[10px] font-mono text-zinc-400 mt-0.5 truncate">
-                      MUMBAI ↱ PUNE · 420 vs 418 SVP
+                      VERIFIED TRADE · 420 vs 418 SVP
                     </p>
                   </div>
                 </div>
