@@ -5,6 +5,7 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const app = require('./app');
 const connectDB = require('./config/db');
+const { isOriginAllowed } = require('./config/corsConfig');
 
 // Connect to MongoDB & ensure admin
 connectDB().then(async () => {
@@ -40,7 +41,12 @@ const parseCookieToken = (cookieHeader) => {
 // Setup Socket.IO for real-time chat
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Socket.IO CORS blocked'));
+    },
     credentials: true,
   },
 });

@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 const { errorHandler } = require('./middleware/errorMiddleware');
+const { corsOptions } = require('./config/corsConfig');
 
 const app = express();
 
@@ -12,10 +13,7 @@ const app = express();
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  credentials: true,
-}));
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -26,6 +24,17 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
+
+// Root status endpoint
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'AETHER//SWAP Backend API is running',
+    version: '1.0.0',
+    environment: process.env.NODE_ENV || 'production',
+    health: '/api/health'
+  });
+});
 
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));

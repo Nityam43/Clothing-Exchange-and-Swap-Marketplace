@@ -1,1 +1,0 @@
-price must be in dollar not in SVP
