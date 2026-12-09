@@ -6,11 +6,12 @@ const Listing = require('../models/Listing');
 const LOCATION_SCORES = {
   SAME_CITY: 30,
   SAME_STATE: 15,
+  SAME_COUNTRY: 10,
   OTHER: 5,
 };
 
 /**
- * Calculate location-based score between two listings
+ * Calculate location-based score between two listings across the Indian Subcontinent
  */
 function calculateLocationScore(listingA, listingB) {
   if (listingA.city && listingB.city && listingA.city.toLowerCase() === listingB.city.toLowerCase()) {
@@ -18,6 +19,11 @@ function calculateLocationScore(listingA, listingB) {
   }
   if (listingA.state && listingB.state && listingA.state.toLowerCase() === listingB.state.toLowerCase()) {
     return LOCATION_SCORES.SAME_STATE;
+  }
+  const countryA = (listingA.country || 'India').toLowerCase();
+  const countryB = (listingB.country || 'India').toLowerCase();
+  if (countryA === countryB) {
+    return LOCATION_SCORES.SAME_COUNTRY;
   }
   return LOCATION_SCORES.OTHER;
 }
@@ -62,7 +68,7 @@ async function findMatches(listing, limit = 10) {
     owner: { $ne: listing.owner },
     status: 'AVAILABLE',
   })
-    .populate('owner', 'name city state profileImage')
+    .populate('owner', 'name city state country profileImage')
     .limit(50)
     .lean();
 

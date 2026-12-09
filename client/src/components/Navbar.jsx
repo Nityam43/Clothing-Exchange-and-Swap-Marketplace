@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { MapPin, Zap, User, LogOut, LayoutDashboard, Shield, ChevronDown, Calculator, MessageSquare } from 'lucide-react';
 import NotificationBell from './NotificationBell';
+import { formatCurrency } from '../utils/formatCurrency';
+import { handleAvatarError } from '../utils/imageFallback';
 
 const Navbar = () => {
   const { isAuthenticated, logout, user, currentLocation, isDetectingLocation, refreshLocation } = useAuth();
@@ -17,9 +19,9 @@ const Navbar = () => {
 
   const displayLocation = user?.city
     ? `${user.city}${user.state ? ` · ${user.state}` : ''}`
-    : (currentLocation?.formatted || 'Detecting Location...');
-  // Compute user SVP points from listings value or realistic community pool
-  const userSVP = user ? '1,240' : '0';
+    : (currentLocation?.formatted || 'India · Subcontinent Grid');
+  // Compute user wardrobe valuation dynamically in INR (₹)
+  const userSVP = user ? formatCurrency(user.wardrobeValue ?? 0) : formatCurrency(0);
 
   return (
     <nav className="sticky top-0 z-40 bg-[#08080d]/85 backdrop-blur-xl border-b border-white/10 transition-all">
@@ -51,14 +53,14 @@ const Navbar = () => {
               {isDetectingLocation && <span className="w-1.5 h-1.5 rounded-full bg-[#c8ff00] animate-ping" />}
             </button>
 
-            {/* Valuation Points Indicator */}
+            {/* Valuation Points Indicator (INR ₹) */}
             <Link 
               to={isAuthenticated ? "/dashboard" : "/login"}
               className="flex items-center gap-1.5 bg-[#12121a] hover:bg-[#181824] border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold text-[#c8ff00] transition-colors shadow-[0_0_12px_rgba(200,255,0,0.08)]"
-              title="Digital Wardrobe Valuation"
+              title="Digital Wardrobe Valuation (INR ₹)"
             >
               <Zap size={13} fill="#c8ff00" className="text-[#c8ff00]" />
-              <span>${userSVP}</span>
+              <span>{userSVP}</span>
             </Link>
 
             {/* Swap Value Calculator Shortcut */}
@@ -86,7 +88,8 @@ const Navbar = () => {
                       <img 
                         src={user.profileImage} 
                         alt="Profile" 
-                        className="h-8 w-8 rounded-full object-cover ring-1 ring-white/20" 
+                        className="h-8 w-8 rounded-full object-cover ring-1 ring-white/20"
+                        onError={(e) => handleAvatarError(e)}
                       />
                     ) : (
                       <div className="h-8 w-8 rounded-full bg-[#1c1c28] border border-white/10 flex items-center justify-center text-[#c8ff00]">

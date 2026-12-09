@@ -1,22 +1,25 @@
 /**
- * Swap Value Calculator
- * Deterministic pricing engine: Base Value × Brand Multiplier × Condition Multiplier
+ * Swap Value Calculator (INR ₹ Edition — Indian Subcontinent)
+ * Deterministic pricing engine calibrated for South Asian pre-loved apparel:
+ * RoundToNearest10(Base INR Value × Brand Multiplier × Condition Multiplier)
  */
 
+const { CURRENCY_CONFIG } = require('../config/subcontinentConfig');
+
 const BASE_VALUES = {
-  'T-Shirt': 300,
-  'Shirt': 500,
-  'Jeans': 800,
-  'Trousers': 700,
-  'Jacket': 1200,
-  'Hoodie': 900,
-  'Dress': 1000,
-  'Skirt': 600,
-  'Shorts': 400,
-  'Sweater': 800,
-  'Shoes': 1200,
-  'Accessories': 500,
-  'Other': 400,
+  'T-Shirt': 250,
+  'Shirt': 400,
+  'Jeans': 650,
+  'Trousers': 550,
+  'Jacket': 950,
+  'Hoodie': 750,
+  'Dress': 800,
+  'Skirt': 450,
+  'Shorts': 300,
+  'Sweater': 650,
+  'Shoes': 950,
+  'Accessories': 350,
+  'Other': 350,
 };
 
 const BRAND_MULTIPLIERS = {
@@ -33,27 +36,41 @@ const CONDITION_MULTIPLIERS = {
   'Fair': 0.5,
 };
 
-// Known premium/luxury brand names for auto-detection
-const PREMIUM_BRANDS = ['nike', 'adidas', 'puma', 'zara', 'h&m', 'uniqlo', 'levi\'s', 'levis', 'tommy hilfiger', 'calvin klein', 'ralph lauren'];
-const LUXURY_BRANDS = ['gucci', 'louis vuitton', 'prada', 'versace', 'burberry', 'armani', 'balenciaga', 'fendi'];
+// Known premium & luxury brand names (global + Indian Subcontinent heritage & street brands)
+const PREMIUM_BRANDS = [
+  'nike', 'adidas', 'puma', 'zara', 'h&m', 'uniqlo', "levi's", 'levis',
+  'tommy hilfiger', 'calvin klein', 'ralph lauren', 'carhartt', "arc'teryx",
+  'salomon', 'stüssy', 'stussy', 'new balance', 'the north face', 'patagonia',
+  'massimo dutti', 'diesel', 'converse', 'vans', 'dr. martens', 'birkenstock',
+  'ray-ban', 'acne studios', 'comme des garçons', 'comme des garcons',
+  'fear of god', 'reformation', 'superdry', 'lacoste', 'asics', 'reebok', 'mango',
+  'fabindia', 'anita dongre', 'nicobar', 'jaypore', 'good earth', 'khaadi', 'aarong'
+];
+
+const LUXURY_BRANDS = [
+  'gucci', 'louis vuitton', 'prada', 'versace', 'burberry', 'armani',
+  'balenciaga', 'fendi', 'dior', 'saint laurent', 'chanel', 'stone island',
+  'sabyasachi', 'manish malhotra', 'tarun tahiliani', 'rohit bal', 'ritu kumar'
+];
 
 function detectBrandTier(brandName) {
   if (!brandName) return 'Generic';
   const lower = brandName.toLowerCase().trim();
-  if (LUXURY_BRANDS.some(b => lower.includes(b))) return 'Luxury';
-  if (PREMIUM_BRANDS.some(b => lower.includes(b))) return 'Premium';
+  if (LUXURY_BRANDS.some((b) => lower.includes(b))) return 'Luxury';
+  if (PREMIUM_BRANDS.some((b) => lower.includes(b))) return 'Premium';
   if (lower === 'generic' || lower === '' || lower === 'unknown') return 'Generic';
   return 'Mid-range';
 }
 
 function calculateValue(category, brand, condition) {
-  const baseValue = BASE_VALUES[category] || 400;
+  const baseValue = BASE_VALUES[category] || 350;
   const brandTier = detectBrandTier(brand);
   const brandMultiplier = BRAND_MULTIPLIERS[brandTier] || 1.0;
   const conditionMultiplier = CONDITION_MULTIPLIERS[condition] || 0.7;
 
-  const estimated = Math.round(baseValue * brandMultiplier * conditionMultiplier);
-  return estimated;
+  // Round cleanly to the nearest ₹10 increment (minimum ₹50)
+  const raw = baseValue * brandMultiplier * conditionMultiplier;
+  return Math.max(50, Math.round(raw / 10) * 10);
 }
 
 function calculateFairness(offeredValue, requestedValue) {
@@ -71,4 +88,14 @@ function calculateFairness(offeredValue, requestedValue) {
   return { label, percentage, difference: diff };
 }
 
-module.exports = { calculateValue, calculateFairness, detectBrandTier, BASE_VALUES, BRAND_MULTIPLIERS, CONDITION_MULTIPLIERS };
+module.exports = {
+  calculateValue,
+  calculateFairness,
+  detectBrandTier,
+  BASE_VALUES,
+  BRAND_MULTIPLIERS,
+  CONDITION_MULTIPLIERS,
+  PREMIUM_BRANDS,
+  LUXURY_BRANDS,
+  CURRENCY_CONFIG,
+};

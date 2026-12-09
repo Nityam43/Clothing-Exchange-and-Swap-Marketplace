@@ -1,9 +1,11 @@
 const path = require('path');
+const fs = require('fs');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
+const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');
 const app = require('../app');
 const User = require('../models/User');
@@ -12,6 +14,9 @@ const Swap = require('../models/Swap');
 const Message = require('../models/Message');
 const Notification = require('../models/Notification');
 const Report = require('../models/Report');
+const { calculateValue, detectBrandTier } = require('../services/valueCalculator');
+
+let mongoServer;
 
 // ─── Test State ───────────────────────────────────────────────
 let userAToken, userBToken, adminToken;
@@ -35,20 +40,32 @@ const authDelete = (url, token) => request(app).delete(url).set('Cookie', `token
 
 // ─── Setup & Teardown ─────────────────────────────────────────
 before(async () => {
-  await mongoose.connect(process.env.MONGODB_URI);
-  // Use a test-specific database or clean the existing one
+  // Always use an isolated in-memory MongoDB server unless explicit TEST_MONGODB_URI is configured
+  if (process.env.TEST_MONGODB_URI) {
+    await mongoose.connect(process.env.TEST_MONGODB_URI);
+  } else {
+    const localMongod = 'C:\\Program Files\\MongoDB\\Server\\8.0\\bin\\mongod.exe';
+    const opts = fs.existsSync(localMongod)
+      ? { binary: { systemBinary: localMongod } }
+      : {};
+    mongoServer = await MongoMemoryServer.create(opts);
+    await mongoose.connect(mongoServer.getUri());
+  }
   await User.deleteMany();
   await Listing.deleteMany();
   await Swap.deleteMany();
   await Message.deleteMany();
   await Notification.deleteMany();
   await Report.deleteMany();
-  console.log('✓ Database connected and cleaned for testing');
+  console.log('✓ Isolated test database connected and cleaned for testing');
 });
 
 after(async () => {
   await mongoose.connection.close();
-  console.log('✓ Database connection closed');
+  if (mongoServer) {
+    await mongoServer.stop();
+  }
+  console.log('✓ Test database connection closed');
 });
 
 // ═══════════════════════════════════════════════════════════════
@@ -493,5 +510,66 @@ describe('Health', () => {
   it('GET /api/nonexistent — 404', async () => {
     const res = await request(app).get('/api/nonexistent');
     assert.equal(res.status, 404);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// 9. INDIAN SUBCONTINENT SCOPING & INR VALUATION ENGINE TESTS
+// ═══════════════════════════════════════════════════════════════
+describe('Indian Subcontinent & INR Valuation', () => {
+
+  it('Value Calculator — Produces realistic INR values rounded to nearest ₹10', () => {
+    const tee = calculateValue('T-Shirt', 'Uniqlo', 'New');
+    assert.equal(tee, 330);
+    assert.equal(tee % 10, 0);
+
+    const jacket = calculateValue('Jacket', 'Zara', 'Like New');
+    assert.equal(jacket, 1110);
+    assert.equal(jacket % 10, 0);
+
+    const kurta = calculateValue('Shirt', 'Fabindia', 'New');
+    assert.equal(detectBrandTier('Fabindia'), 'Premium');
+    assert.equal(kurta, 520);
+
+    const bridal = calculateValue('Dress', 'Sabyasachi', 'New');
+    assert.equal(detectBrandTier('Sabyasachi'), 'Luxury');
+    assert.equal(bridal, 1440);
+  });
+
+  it('POST /api/auth/register — Rejects registration outside Indian Subcontinent (422)', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Overseas User',
+      email: 'overseas@test.com',
+      password: 'password123',
+      city: 'New York',
+      state: 'NY',
+      country: 'United States',
+    });
+    assert.equal(res.status, 422);
+  });
+
+  it('POST /api/auth/register — Allows Nepal / South Asian registration (201)', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Aarav Nepal',
+      email: 'aarav.np@test.com',
+      password: 'password123',
+      city: 'Kathmandu',
+      state: 'Bagmati',
+      country: 'Nepal',
+    });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.user.country, 'Nepal');
+  });
+
+  it('POST /api/listings — Rejects listing creation outside Indian Subcontinent (422)', async () => {
+    const res = await authPost('/api/listings', userAToken)
+      .field('title', 'London Trench')
+      .field('description', 'Rain jacket listed from UK')
+      .field('category', 'Jacket')
+      .field('brand', 'Burberry')
+      .field('size', 'M')
+      .field('condition', 'Good')
+      .field('country', 'United Kingdom');
+    assert.equal(res.status, 422);
   });
 });

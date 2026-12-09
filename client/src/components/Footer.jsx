@@ -19,11 +19,11 @@ const Footer = () => {
               </span>
             </Link>
             <p className="text-zinc-400 text-xs leading-relaxed font-sans mb-4">
-              The barter grid for conscious wardrobes. Matching Swap Value Points to rotate fashion without financial extraction.
+              The Indian Subcontinent barter grid for conscious wardrobes. Matching Swap Value Points (₹ INR) across South Asia without financial extraction.
             </p>
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#c8ff00]/10 border border-[#c8ff00]/30 text-[#c8ff00] text-[11px]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#c8ff00] animate-pulse"></span>
-              ECO-FUTURISM // ZERO RUPEES
+              INDIAN SUBCONTINENT // INR ₹
             </div>
           </div>
 
@@ -60,8 +60,8 @@ const Footer = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-500">Active Node</span>
-                <span className="text-zinc-300">Cloud-Primary</span>
+                <span className="text-zinc-500">Region Coverage</span>
+                <span className="text-zinc-300">South Asia (INR ₹)</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500">Protocol Version</span>

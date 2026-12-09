@@ -30,8 +30,8 @@ const CONDITIONS = [
 ];
 
 const POPULAR_BRANDS = [
-  'Generic', 'Zara', 'H&M', 'Uniqlo', "Levi's", 'Nike', 'Adidas', 'Puma',
-  'Carhartt', "Arc'teryx", 'Salomon', 'Stüssy', 'Gucci', 'Prada', 'Balenciaga'
+  'Generic', 'Fabindia', 'Zara', 'H&M', 'Uniqlo', "Levi's", 'Nike', 'Adidas', 'Puma',
+  'Carhartt', 'Khaadi', 'Aarong', 'Sabyasachi', 'Gucci', 'Prada'
 ];
 
 const SwapCalculator = () => {
@@ -75,7 +75,7 @@ const SwapCalculator = () => {
               Swap Value Calculator &amp; Parity Engine
             </h1>
             <p className="text-zinc-400 font-sans text-xs sm:text-sm mt-1 max-w-2xl">
-              Simulate any apparel trade. The Aether mathematical model computes fair Swap Value Points (SVP) based on category base, atelier tier, and mint rating.
+              Simulate any apparel trade across the Indian Subcontinent. Our valuation matrix computes fair INR (₹) Swap Value based on category index, atelier tier, and mint condition rating.
             </p>
           </div>
 
@@ -129,7 +129,7 @@ const SwapCalculator = () => {
                   {fairness.label}
                 </h2>
                 <p className="text-zinc-300 font-mono text-xs mt-0.5">
-                  Difference: {fairness.difference} SVP ({fairness.percentage}% variance between offers)
+                  Difference: {formatCurrency(fairness.difference)} ({fairness.percentage}% variance between offers)
                 </p>
               </div>
             </div>
@@ -238,8 +238,8 @@ const SwapCalculator = () => {
               {/* Telemetry Breakdown Box */}
               <div className="mt-4 p-4 rounded-2xl bg-[#141420] border border-white/5 font-mono text-xs space-y-1.5">
                 <div className="flex justify-between text-zinc-400">
-                  <span>Base Garment Index:</span>
-                  <span className="text-white font-bold">{svpA.base} SVP</span>
+                  <span>Base Garment Value (INR):</span>
+                  <span className="text-white font-bold">{formatCurrency(svpA.base)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>Brand Multiplier ({svpA.tier}):</span>
@@ -251,7 +251,7 @@ const SwapCalculator = () => {
                 </div>
                 <div className="pt-2 border-t border-white/5 flex justify-between font-bold text-sm">
                   <span className="text-white">Assigned Swap Value:</span>
-                  <span className="text-[#c8ff00]">{svpA.totalSVP} SVP</span>
+                  <span className="text-[#c8ff00]">{formatCurrency(svpA.totalSVP)}</span>
                 </div>
               </div>
             </div>
@@ -339,8 +339,8 @@ const SwapCalculator = () => {
               {/* Telemetry Breakdown Box */}
               <div className="mt-4 p-4 rounded-2xl bg-[#141420] border border-white/5 font-mono text-xs space-y-1.5">
                 <div className="flex justify-between text-zinc-400">
-                  <span>Base Garment Index:</span>
-                  <span className="text-white font-bold">{svpB.base} SVP</span>
+                  <span>Base Garment Value (INR):</span>
+                  <span className="text-white font-bold">{formatCurrency(svpB.base)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>Brand Multiplier ({svpB.tier}):</span>
@@ -352,7 +352,7 @@ const SwapCalculator = () => {
                 </div>
                 <div className="pt-2 border-t border-white/5 flex justify-between font-bold text-sm">
                   <span className="text-white">Assigned Swap Value:</span>
-                  <span className="text-cyan-400">{svpB.totalSVP} SVP</span>
+                  <span className="text-cyan-400">{formatCurrency(svpB.totalSVP)}</span>
                 </div>
               </div>
             </div>

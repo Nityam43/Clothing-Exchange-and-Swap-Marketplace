@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Search, Filter, Loader2, X, Compass, Truck, ChevronDown, Zap } from 'lucide-react';
 import ListingCard from '../components/ListingCard';
+import { SUBCONTINENT_COUNTRY_NAMES } from '../utils/subcontinent';
 
 const CATEGORIES = ['All', 'T-Shirt', 'Shirt', 'Jeans', 'Trousers', 'Jacket', 'Hoodie', 'Dress', 'Skirt', 'Shorts', 'Sweater', 'Shoes', 'Accessories', 'Other'];
 const SIZES = ['All', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -20,10 +21,11 @@ const Listings = () => {
     category: 'All',
     size: 'All',
     condition: 'All',
+    country: 'All',
     city: '',
     brand: '',
     sort: 'newest',
-    maxSvp: 1200
+    maxSvp: 2500
   });
 
   const fetchListings = async () => {
@@ -34,6 +36,7 @@ const Listings = () => {
       if (filters.category && filters.category !== 'All') params.append('category', filters.category);
       if (filters.size && filters.size !== 'All') params.append('size', filters.size);
       if (filters.condition && filters.condition !== 'All') params.append('condition', filters.condition);
+      if (filters.country && filters.country !== 'All') params.append('country', filters.country);
       if (filters.city) params.append('city', filters.city);
       if (filters.brand) params.append('brand', filters.brand);
       if (filters.sort) params.append('sort', filters.sort);
@@ -65,16 +68,17 @@ const Listings = () => {
       category: 'All',
       size: 'All',
       condition: 'All',
+      country: 'All',
       city: '',
       brand: '',
       sort: 'newest',
-      maxSvp: 1200
+      maxSvp: 2500
     });
   };
 
   const hasActiveFilters = filters.search || (filters.category && filters.category !== 'All') || 
     (filters.size && filters.size !== 'All') || (filters.condition && filters.condition !== 'All') || 
-    filters.city || filters.brand;
+    (filters.country && filters.country !== 'All') || filters.city || filters.brand;
 
   return (
     <div className="bg-[#08080d] text-white min-h-screen pb-32 bg-cyber-grid">
@@ -124,7 +128,7 @@ const Listings = () => {
                 }`}
               >
                 <Truck size={13} />
-                <span>National Courier <span className="opacity-70 text-[10px]">All India</span></span>
+                <span>Subcontinent Courier <span className="opacity-70 text-[10px]">South Asia</span></span>
               </button>
             </div>
 
@@ -137,8 +141,8 @@ const Listings = () => {
                 className="bg-[#12121c] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-zinc-300 focus:outline-none focus:border-[#c8ff00] cursor-pointer"
               >
                 <option value="newest">Sort: Newest First</option>
-                <option value="price_low">Sort: SVP Low to High</option>
-                <option value="price_high">Sort: SVP High to Low</option>
+                <option value="price_low">Sort: Value (₹) Low to High</option>
+                <option value="price_high">Sort: Value (₹) High to Low</option>
               </select>
 
               <button 
@@ -176,7 +180,15 @@ const Listings = () => {
 
           {/* Expandable Advanced Filters */}
           {showFilters && (
-            <div className="pt-4 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono animate-in slide-in-from-top-2">
+            <div className="pt-4 border-t border-white/10 grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono animate-in slide-in-from-top-2">
+              <div>
+                <label className="block text-zinc-400 mb-1">SUBCONTINENT NATION</label>
+                <select name="country" value={filters.country} onChange={handleFilterChange} className="input-field py-2 text-xs">
+                  <option value="All">All South Asia</option>
+                  {SUBCONTINENT_COUNTRY_NAMES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+
               <div>
                 <label className="block text-zinc-400 mb-1">SIZE</label>
                 <select name="size" value={filters.size} onChange={handleFilterChange} className="input-field py-2 text-xs">
@@ -192,11 +204,11 @@ const Listings = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-400 mb-1">CITY / REGION</label>
+                <label className="block text-zinc-400 mb-1">CITY / NODE</label>
                 <input
                   type="text"
                   name="city"
-                  placeholder="e.g. Mumbai, Delhi"
+                  placeholder="e.g. Mumbai, Dhaka, Colombo"
                   value={filters.city}
                   onChange={handleFilterChange}
                   className="input-field py-2 text-xs"
@@ -208,7 +220,7 @@ const Listings = () => {
                 <input
                   type="text"
                   name="brand"
-                  placeholder="e.g. Nike, Carhartt"
+                  placeholder="e.g. Fabindia, Nike, Zara"
                   value={filters.brand}
                   onChange={handleFilterChange}
                   className="input-field py-2 text-xs"
@@ -216,7 +228,7 @@ const Listings = () => {
               </div>
 
               {hasActiveFilters && (
-                <div className="col-span-2 md:col-span-4 flex justify-end pt-2">
+                <div className="col-span-2 md:col-span-5 flex justify-end pt-2">
                   <button 
                     onClick={clearFilters} 
                     className="text-xs font-mono text-[#c8ff00] hover:underline flex items-center gap-1"

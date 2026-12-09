@@ -4,6 +4,8 @@ import axios from 'axios';
 import { MapPin, Calendar, ArrowRightLeft, Loader2, Edit3, X, Check, Zap, ShieldCheck } from 'lucide-react';
 import ListingCard from '../components/ListingCard';
 import { formatDate } from '../utils/formatDate';
+import { formatCurrency } from '../utils/formatCurrency';
+import { SUBCONTINENT_COUNTRY_NAMES } from '../utils/subcontinent';
 import { useAuth } from '../context/AuthContext';
 
 const Profile = () => {
@@ -13,7 +15,7 @@ const Profile = () => {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', bio: '', city: '', state: '' });
+  const [editForm, setEditForm] = useState({ name: '', bio: '', city: '', state: '', country: 'India' });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -26,6 +28,7 @@ const Profile = () => {
           bio: res.data.data.user.bio || '',
           city: res.data.data.user.city || '',
           state: res.data.data.user.state || '',
+          country: res.data.data.user.country || 'India',
         });
         const listingsRes = await axios.get(`/api/listings?owner=${id}`);
         setListings(listingsRes.data.data.listings || []);
@@ -132,7 +135,7 @@ const Profile = () => {
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 mt-4 font-mono text-xs text-zinc-400">
                   <span className="flex items-center gap-1">
                     <MapPin size={13} className="text-[#a78bfa]" />
-                    {user.city || 'City'}, {user.state || 'State'}
+                    {user.city || 'City'}, {user.state || 'State'}{user.country ? ` · ${user.country}` : ''}
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar size={13} className="text-[#c8ff00]" />
@@ -161,9 +164,10 @@ const Profile = () => {
 
           <div className="col-span-2 sm:col-span-1 bg-[#0e0e16] rounded-2xl border border-white/10 p-5 text-center">
             <p className="font-mono text-2xl sm:text-3xl font-bold text-white flex items-center justify-center gap-1">
-              <Zap size={18} fill="#c8ff00" className="text-[#c8ff00]" /> 1,240
+              <Zap size={18} fill="#c8ff00" className="text-[#c8ff00]" />
+              {formatCurrency(stats?.wardrobeValue ?? listings.reduce((sum, item) => sum + (item.estimatedValue || 0), 0))}
             </p>
-            <p className="font-mono text-xs text-zinc-400 mt-1 uppercase tracking-wider">Swap Value Points</p>
+            <p className="font-mono text-xs text-zinc-400 mt-1 uppercase tracking-wider">Wardrobe Valuation (INR)</p>
           </div>
         </div>
 
@@ -245,6 +249,17 @@ const Profile = () => {
                       className="input-field text-xs"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">Subcontinent Country</label>
+                  <select
+                    value={editForm.country}
+                    onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
+                    className="input-field text-xs cursor-pointer"
+                  >
+                    {SUBCONTINENT_COUNTRY_NAMES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4 border-t border-white/10">

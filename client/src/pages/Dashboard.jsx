@@ -5,6 +5,7 @@ import ListingCard from '../components/ListingCard';
 import SwapCard from '../components/SwapCard';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
+import { formatCurrency } from '../utils/formatCurrency';
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -266,7 +267,7 @@ const Dashboard = () => {
                   <div className="text-xs font-mono text-zinc-400 flex items-center gap-3">
                     <span>Completed: <strong className="text-white">{completedCount}</strong></span>
                     <span className="text-zinc-600">|</span>
-                    <span>Value Circulated: <strong className="text-[#c8ff00]">{completedVolume} SVP</strong></span>
+                    <span>Value Circulated: <strong className="text-[#c8ff00]">{formatCurrency(completedVolume)}</strong></span>
                   </div>
                 </div>
 

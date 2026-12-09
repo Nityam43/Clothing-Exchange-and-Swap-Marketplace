@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, User, MapPin, Loader2, LocateFixed, CheckCircle2, Zap } from 'lucide-react';
 import { detectLocation as detectCurrentLocation } from '../utils/locationService';
+import { SUBCONTINENT_COUNTRY_NAMES, normalizeCountryName } from '../utils/subcontinent';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -11,7 +12,8 @@ const Register = () => {
     password: '',
     confirmPassword: '',
     city: '',
-    state: ''
+    state: '',
+    country: 'India'
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -29,7 +31,8 @@ const Register = () => {
         setFormData(prev => ({
           ...prev,
           city: loc.city,
-          state: loc.state || ''
+          state: loc.state || '',
+          country: normalizeCountryName(loc.country) || 'India'
         }));
         setLocationDetected(true);
       }
@@ -67,7 +70,8 @@ const Register = () => {
         email: formData.email,
         password: formData.password,
         city: formData.city,
-        state: formData.state
+        state: formData.state,
+        country: formData.country
       });
       navigate('/dashboard');
     } catch (err) {
@@ -192,6 +196,25 @@ const Register = () => {
                 placeholder="Maharashtra"
               />
             </div>
+          </div>
+
+          {/* Indian Subcontinent Region Selector */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-mono uppercase text-zinc-400">Country (Indian Subcontinent Only)</label>
+              <span className="text-[10px] font-mono text-[#c8ff00]">INR ₹ Network</span>
+            </div>
+            <select
+              name="country"
+              required
+              value={formData.country}
+              onChange={handleChange}
+              className="input-field text-xs cursor-pointer"
+            >
+              {SUBCONTINENT_COUNTRY_NAMES.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
           </div>
 
           <div>

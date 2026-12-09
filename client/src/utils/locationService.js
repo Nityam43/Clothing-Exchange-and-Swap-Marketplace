@@ -1,10 +1,11 @@
 /**
- * AETHER//SWAP Location Service
+ * AETHER//SWAP Location Service (Indian Subcontinent Edition)
  * Provides multi-tier, zero-config geolocation detection:
  * 1. Checks localStorage cache for instant render without UI layout shift
  * 2. Queries high-availability IP geolocation providers (ipwho.is, freeipapi.com, ipapi.co)
- * 3. Formats clean cyber node telemetry string (e.g. "Ahmedabad · Gujarat")
+ * 3. Scopes detected nodes exclusively to the Indian Subcontinent (IN, NP, BD, LK, BT, PK, MV)
  */
+import { isCountryInSubcontinent, normalizeCountryName } from './subcontinent';
 
 const STORAGE_KEY = 'aether_user_location';
 
@@ -23,12 +24,12 @@ export const getCachedLocation = () => {
 };
 
 export const formatLocation = (loc) => {
-  if (!loc) return 'Detecting Node...';
+  if (!loc) return 'India · Subcontinent Grid';
   if (loc.city && loc.state) return `${loc.city} · ${loc.state}`;
   if (loc.city && loc.country) return `${loc.city} · ${loc.country}`;
   if (loc.city) return loc.city;
   if (loc.country) return loc.country;
-  return 'India · Grid Node';
+  return 'India · Subcontinent Grid';
 };
 
 export const detectLocation = async () => {
@@ -47,6 +48,7 @@ export const detectLocation = async () => {
           city: data.city,
           state: data.region || data.region_code || '',
           country: data.country || 'India',
+          countryCode: data.country_code || 'IN',
           latitude: data.latitude,
           longitude: data.longitude,
           source: 'ipwho.is',
@@ -71,6 +73,7 @@ export const detectLocation = async () => {
             city: data.cityName,
             state: data.regionName || '',
             country: data.countryName || 'India',
+            countryCode: data.countryCode || 'IN',
             latitude: data.latitude,
             longitude: data.longitude,
             source: 'freeipapi.com',
@@ -96,6 +99,7 @@ export const detectLocation = async () => {
             city: data.city,
             state: data.region || '',
             country: data.country_name || 'India',
+            countryCode: data.country_code || 'IN',
             latitude: data.latitude,
             longitude: data.longitude,
             source: 'ipapi.co',
@@ -107,14 +111,31 @@ export const detectLocation = async () => {
     }
   }
 
-  // Final fallback if all network requests fail
-  if (!detected) {
+  // Regional Scoping: Marketplace serves the Indian Subcontinent exclusively
+  if (detected) {
+    const inside =
+      isCountryInSubcontinent(detected.countryCode) ||
+      isCountryInSubcontinent(detected.country);
+    detected.isSubcontinent = inside;
+    if (inside) {
+      detected.country = normalizeCountryName(detected.countryCode || detected.country) || 'India';
+    } else {
+      // Preserve detected info as metadata, while pinning active hub to Indian Subcontinent
+      detected.outsideRegionNote = `Detected IP outside South Asia (${detected.city}, ${detected.country})`;
+      detected.city = 'Mumbai';
+      detected.state = 'Maharashtra';
+      detected.country = 'India';
+      detected.countryCode = 'IN';
+    }
+  } else {
     const cached = getCachedLocation();
-    if (cached) return cached;
+    if (cached && cached.isSubcontinent !== false) return cached;
     detected = {
       city: 'India',
-      state: 'National Grid',
+      state: 'Subcontinent Grid',
       country: 'India',
+      countryCode: 'IN',
+      isSubcontinent: true,
       source: 'default',
     };
   }
@@ -128,4 +149,3 @@ export const detectLocation = async () => {
 
   return detected;
 };
-

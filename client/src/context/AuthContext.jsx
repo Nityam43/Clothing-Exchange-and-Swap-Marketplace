@@ -101,7 +101,8 @@ export const AuthProvider = ({ children }) => {
       email: email.trim().toLowerCase(), 
       password,
       city: loc?.city || '',
-      state: loc?.state || ''
+      state: loc?.state || '',
+      country: loc?.country || 'India'
     });
 
     const userData = res.data?.data?.user;
@@ -128,7 +129,8 @@ export const AuthProvider = ({ children }) => {
       ...userData,
       email: userData.email.trim().toLowerCase(),
       city: userData.city || loc?.city || '',
-      state: userData.state || loc?.state || ''
+      state: userData.state || loc?.state || '',
+      country: userData.country || loc?.country || 'India'
     });
 
     const newUser = res.data?.data?.user;

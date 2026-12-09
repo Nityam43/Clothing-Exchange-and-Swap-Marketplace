@@ -779,6 +779,7 @@ const seedDB = async () => {
         estimatedValue,
         city: owner.city,
         state: owner.state,
+        country: owner.country || 'India',
         status: 'AVAILABLE'
       });
       createdListings.push(listing);
@@ -947,4 +948,8 @@ const seedDB = async () => {
   }
 };
 
-seedDB();
+if (require.main === module) {
+  seedDB();
+}
+
+module.exports = { users, realisticItems, seedDB };

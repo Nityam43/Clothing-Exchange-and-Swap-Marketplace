@@ -3,6 +3,7 @@ const path = require('path');
 const User = require('../models/User');
 const Listing = require('../models/Listing');
 const { AppError } = require('../middleware/errorMiddleware');
+const { normalizeSubcontinentCountry } = require('../config/subcontinentConfig');
 
 const uploadsDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) {
@@ -25,13 +26,20 @@ exports.getUserProfile = async (req, res, next) => {
     const user = await User.findById(req.params.id).select('-password');
     if (!user) throw new AppError('User not found', 404);
 
-    const listingCount = await Listing.countDocuments({ owner: user._id, status: { $ne: 'REMOVED' } });
+    const [listingCount, valueAgg] = await Promise.all([
+      Listing.countDocuments({ owner: user._id, status: { $ne: 'REMOVED' } }),
+      Listing.aggregate([
+        { $match: { owner: user._id, status: { $ne: 'REMOVED' } } },
+        { $group: { _id: null, total: { $sum: '$estimatedValue' } } },
+      ]),
+    ]);
+    const wardrobeValue = valueAgg[0]?.total || 0;
 
     res.json({
       success: true,
       data: {
         user,
-        stats: { listings: listingCount, swaps: user.successfulSwaps },
+        stats: { listings: listingCount, swaps: user.successfulSwaps, wardrobeValue },
       },
     });
   } catch (error) {
@@ -43,13 +51,23 @@ exports.getUserProfile = async (req, res, next) => {
 // @route   PUT /api/users/profile
 exports.updateProfile = async (req, res, next) => {
   try {
-    const { name, bio, city, state } = req.body;
+    const { name, bio, city, state, country } = req.body;
     const user = await User.findById(req.user._id);
 
     if (name) user.name = name;
     if (bio !== undefined) user.bio = bio;
     if (city !== undefined) user.city = city;
     if (state !== undefined) user.state = state;
+    if (country !== undefined) {
+      const normalizedCountry = normalizeSubcontinentCountry(country);
+      if (!normalizedCountry) {
+        throw new AppError(
+          'Profile location must be within the Indian Subcontinent (India, Nepal, Bangladesh, Sri Lanka, Bhutan, Pakistan, Maldives)',
+          422
+        );
+      }
+      user.country = normalizedCountry;
+    }
 
     // Handle profile image upload with local fallback
     if (req.file) {

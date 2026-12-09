@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Upload, X, Loader2, Zap, Sparkles, Calculator, Check, RefreshCw } from 'lucide-react';
 import { computeLiveSVP } from '../utils/calculator';
 import { formatCurrency } from '../utils/formatCurrency';
+import { SUBCONTINENT_COUNTRY_NAMES, SUBCONTINENT_HUBS } from '../utils/subcontinent';
 
 const CATEGORIES = ['T-Shirt', 'Shirt', 'Jeans', 'Trousers', 'Jacket', 'Hoodie', 'Dress', 'Skirt', 'Shorts', 'Sweater', 'Shoes', 'Accessories', 'Other'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -27,7 +28,8 @@ const CreateListing = () => {
     size: '',
     condition: '',
     city: '',
-    state: ''
+    state: '',
+    country: 'India'
   });
   
   const [customEstimatedValue, setCustomEstimatedValue] = useState('');
@@ -204,11 +206,15 @@ const CreateListing = () => {
                 <input 
                   type="text" 
                   name="city" 
+                  list="subcontinent-cities"
                   value={formData.city} 
                   onChange={handleChange} 
                   className="input-field" 
-                  placeholder="e.g. Mumbai, Bengaluru" 
+                  placeholder="e.g. Mumbai, Bengaluru, Dhaka" 
                 />
+                <datalist id="subcontinent-cities">
+                  {SUBCONTINENT_HUBS.map(h => <option key={h.city} value={h.city} />)}
+                </datalist>
               </div>
 
               <div>
@@ -221,6 +227,13 @@ const CreateListing = () => {
                   className="input-field" 
                   placeholder="e.g. Maharashtra, Karnataka" 
                 />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-mono uppercase text-zinc-300 mb-1">Subcontinent Country (South Asia Network)</label>
+                <select name="country" value={formData.country} onChange={handleChange} className="input-field cursor-pointer">
+                  {SUBCONTINENT_COUNTRY_NAMES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
               </div>
 
               <div className="md:col-span-2">
@@ -276,15 +289,15 @@ const CreateListing = () => {
                 </div>
               </div>
 
-              {/* Set Estimated Swap Value Input (Feature requested by user) */}
+              {/* Set Estimated Swap Value Input (INR ₹) */}
               <div className="pt-3 border-t border-white/10">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <label className="block text-xs font-mono uppercase text-zinc-300 font-semibold mb-0.5">
-                      Set Estimated Swap Value ($)
+                      Set Estimated Swap Value (₹ INR)
                     </label>
                     <p className="text-[11px] text-zinc-400 font-sans">
-                      Keep auto-suggested valuation or set your own custom fair exchange price.
+                      Keep auto-suggested Indian Rupee valuation or set your own custom fair exchange value.
                     </p>
                   </div>
 
@@ -292,18 +305,18 @@ const CreateListing = () => {
                     <div className="relative w-36">
                       <input
                         type="number"
-                        min="5"
-                        max="50000"
+                        min="50"
+                        max="25000"
                         placeholder={String(svpTelemetry.totalSVP)}
                         value={isManualOverride ? customEstimatedValue : ''}
                         onChange={(e) => {
                           setIsManualOverride(true);
                           setCustomEstimatedValue(e.target.value);
                         }}
-                        className="input-field text-xs font-mono font-bold text-[#c8ff00] py-2 px-3 text-right"
+                        className="input-field text-xs font-mono font-bold text-[#c8ff00] py-2 px-3 pl-7 text-right"
                       />
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-500">
-                        $
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-400">
+                        ₹
                       </span>
                     </div>
 

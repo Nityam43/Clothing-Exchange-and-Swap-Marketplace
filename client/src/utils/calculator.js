@@ -1,22 +1,22 @@
 /**
- * Swap Value Points (SVP) Deterministic Pricing Engine
+ * Swap Value Points (SVP) Deterministic Pricing Engine (INR ₹ — Indian Subcontinent)
  * Matches server-side valueCalculator.js exactly
  */
 
 export const BASE_VALUES = {
-  'T-Shirt': 300,
-  'Shirt': 500,
-  'Jeans': 800,
-  'Trousers': 700,
-  'Jacket': 1200,
-  'Hoodie': 900,
-  'Dress': 1000,
-  'Skirt': 600,
-  'Shorts': 400,
-  'Sweater': 800,
-  'Shoes': 1200,
-  'Accessories': 500,
-  'Other': 400,
+  'T-Shirt': 250,
+  'Shirt': 400,
+  'Jeans': 650,
+  'Trousers': 550,
+  'Jacket': 950,
+  'Hoodie': 750,
+  'Dress': 800,
+  'Skirt': 450,
+  'Shorts': 300,
+  'Sweater': 650,
+  'Shoes': 950,
+  'Accessories': 350,
+  'Other': 350,
 };
 
 export const BRAND_MULTIPLIERS = {
@@ -36,30 +36,36 @@ export const CONDITION_MULTIPLIERS = {
 export const PREMIUM_BRANDS = [
   'nike', 'adidas', 'puma', 'zara', 'h&m', 'uniqlo', "levi's", 'levis',
   'tommy hilfiger', 'calvin klein', 'ralph lauren', 'carhartt', "arc'teryx",
-  'salomon', 'stüssy', 'stussy', 'new balance', 'the north face'
+  'salomon', 'stüssy', 'stussy', 'new balance', 'the north face', 'patagonia',
+  'massimo dutti', 'diesel', 'converse', 'vans', 'dr. martens', 'birkenstock',
+  'ray-ban', 'acne studios', 'comme des garçons', 'comme des garcons',
+  'fear of god', 'reformation', 'superdry', 'lacoste', 'asics', 'reebok', 'mango',
+  'fabindia', 'anita dongre', 'nicobar', 'jaypore', 'good earth', 'khaadi', 'aarong'
 ];
 
 export const LUXURY_BRANDS = [
   'gucci', 'louis vuitton', 'prada', 'versace', 'burberry', 'armani',
-  'balenciaga', 'fendi', 'dior', 'saint laurent', 'chanel', 'stone island'
+  'balenciaga', 'fendi', 'dior', 'saint laurent', 'chanel', 'stone island',
+  'sabyasachi', 'manish malhotra', 'tarun tahiliani', 'rohit bal', 'ritu kumar'
 ];
 
 export function detectBrandTier(brandName) {
   if (!brandName) return 'Generic';
   const lower = brandName.toLowerCase().trim();
-  if (LUXURY_BRANDS.some(b => lower.includes(b))) return 'Luxury';
-  if (PREMIUM_BRANDS.some(b => lower.includes(b))) return 'Premium';
+  if (LUXURY_BRANDS.some((b) => lower.includes(b))) return 'Luxury';
+  if (PREMIUM_BRANDS.some((b) => lower.includes(b))) return 'Premium';
   if (lower === 'generic' || lower === '' || lower === 'unknown') return 'Generic';
   return 'Mid-range';
 }
 
 export function computeLiveSVP(category, brand, condition) {
-  const base = BASE_VALUES[category] || 400;
+  const base = BASE_VALUES[category] || 350;
   const tier = detectBrandTier(brand);
   const brandMul = BRAND_MULTIPLIERS[tier] || 1.0;
   const condMul = CONDITION_MULTIPLIERS[condition] || 0.7;
-  
-  const estimated = Math.round(base * brandMul * condMul);
+
+  const raw = base * brandMul * condMul;
+  const estimated = Math.max(50, Math.round(raw / 10) * 10);
   return {
     base,
     tier,
@@ -72,8 +78,8 @@ export function computeLiveSVP(category, brand, condition) {
 export function computeFairness(offeredVal, requestedVal) {
   const off = Number(offeredVal) || 0;
   const req = Number(requestedVal) || 0;
-  if (off === 0 && req === 0) return { label: 'Equitable', percentage: 0, status: 'fair' };
-  
+  if (off === 0 && req === 0) return { label: 'Equitable', percentage: 0, difference: 0, status: 'fair' };
+
   const diff = Math.abs(off - req);
   const max = Math.max(off, req);
   const percentage = Math.round((diff / max) * 100);
@@ -87,13 +93,12 @@ export function computeFairness(offeredVal, requestedVal) {
     label = 'Equitable Trade (Within 20%)';
     status = 'good';
   } else if (percentage <= 35) {
-    label = 'Moderate SVP Variance';
+    label = 'Moderate INR Variance';
     status = 'moderate';
   } else {
-    label = 'High SVP Variance (Consider Negotiation)';
+    label = 'High Value Variance (Consider Negotiation)';
     status = 'disparity';
   }
 
   return { label, percentage, difference: diff, status };
 }
-

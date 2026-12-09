@@ -24,9 +24,11 @@ const ListingCard = ({ listing }) => {
   };
 
   const imageUrl = listing.images?.[0]?.url || listing.images?.[0] || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&auto=format&fit=crop&q=80';
-  const ownerName = listing.user?.name || 'Swapper';
-  const ownerAvatar = listing.user?.profileImage;
-  const locationText = listing.city ? `${listing.city}${listing.state ? `, ${listing.state}` : ''}` : 'India';
+  const ownerName = listing.owner?.name || listing.user?.name || 'Swapper';
+  const ownerAvatar = listing.owner?.profileImage || listing.user?.profileImage;
+  const locationText = listing.city
+    ? `${listing.city}${listing.state ? `, ${listing.state}` : (listing.country ? `, ${listing.country}` : '')}`
+    : (listing.country || 'India');
 
   return (
     <Link
@@ -55,10 +57,10 @@ const ListingCard = ({ listing }) => {
             {getConditionBadge(listing.condition)}
           </span>
 
-          {/* Price Badge in Dollar */}
+          {/* Valuation Badge in Indian Rupees (INR ₹) */}
           <span className="bg-[#0e0e14]/80 backdrop-blur-md border border-white/15 text-[#c8ff00] text-xs font-mono font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
             <Zap size={11} fill="#c8ff00" className="text-[#c8ff00]" />
-            {formatCurrency(listing.estimatedValue || 250)}
+            {formatCurrency(listing.estimatedValue || 300)}
           </span>
         </div>
 

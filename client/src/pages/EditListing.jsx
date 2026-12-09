@@ -293,15 +293,15 @@ const EditListing = () => {
                 </div>
               </div>
 
-              {/* Set Estimated Swap Value Input */}
+              {/* Set Estimated Swap Value Input (INR ₹) */}
               <div className="pt-3 border-t border-white/10">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <label className="block text-xs font-mono uppercase text-zinc-300 font-semibold mb-0.5">
-                      Set Estimated Swap Value ($)
+                      Set Estimated Swap Value (₹ INR)
                     </label>
                     <p className="text-[11px] text-zinc-400 font-sans">
-                      Keep auto-calculated valuation or customize the barter price.
+                      Keep auto-calculated Indian Rupee valuation or customize the barter value.
                     </p>
                   </div>
 
@@ -309,18 +309,18 @@ const EditListing = () => {
                     <div className="relative w-36">
                       <input
                         type="number"
-                        min="5"
-                        max="50000"
+                        min="50"
+                        max="25000"
                         placeholder={String(svpTelemetry.totalSVP)}
                         value={isManualOverride ? customEstimatedValue : ''}
                         onChange={(e) => {
                           setIsManualOverride(true);
                           setCustomEstimatedValue(e.target.value);
                         }}
-                        className="input-field text-xs font-mono font-bold text-[#c8ff00] py-2 px-3 text-right"
+                        className="input-field text-xs font-mono font-bold text-[#c8ff00] py-2 px-3 pl-7 text-right"
                       />
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-500">
-                        $
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-400">
+                        ₹
                       </span>
                     </div>
 
@@ -346,7 +346,7 @@ const EditListing = () => {
                     Effective value on grid:
                   </span>
                   <span className="font-bold text-white font-mono bg-[#161622] px-2.5 py-1 rounded-lg border border-white/10">
-                    {effectiveSVP} SVP
+                    {formatCurrency(effectiveSVP)}
                   </span>
                 </div>
               </div>

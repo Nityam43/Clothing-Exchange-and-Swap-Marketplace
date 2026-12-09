@@ -162,7 +162,7 @@ const ListingDetails = () => {
                     {listing.brand || 'ARCHIVE PIECE'}
                   </p>
                   <span className="font-mono text-xs text-zinc-500 uppercase">
-                    NODE // {listing.city || 'INDIA'}
+                    NODE // {listing.city || 'INDIA'}{listing.country && listing.country !== 'India' ? ` · ${listing.country.toUpperCase()}` : ''}
                   </span>
                 </div>
 
@@ -216,7 +216,7 @@ const ListingDetails = () => {
                   <div className="bg-[#12121a] border border-white/5 rounded-2xl p-3.5">
                     <p className="font-mono text-[10px] text-zinc-500 uppercase tracking-wider mb-1">LOCATION RADAR</p>
                     <p className="font-mono text-xs font-semibold text-white truncate flex items-center gap-1.5">
-                      <MapPin size={12} className="text-[#a78bfa]" /> {listing.city || 'India'}
+                      <MapPin size={12} className="text-[#a78bfa]" /> {listing.city || 'India'}{listing.country ? ` (${listing.country})` : ''}
                     </p>
                   </div>
                 </div>
@@ -314,7 +314,7 @@ const ListingDetails = () => {
                       onError={(e) => handleImageError(e)}
                     />
                     <span className="absolute top-2 right-2 bg-black/70 backdrop-blur-sm text-[#c8ff00] text-[10px] font-mono px-2 py-0.5 rounded-full border border-white/10">
-                      ⚡ {Math.round(match.estimatedValue)} SVP
+                      ⚡ {formatCurrency(match.estimatedValue)}
                     </span>
                   </div>
 
@@ -351,7 +351,7 @@ const ListingDetails = () => {
             
             <div className="p-6">
               <p className="text-xs font-mono text-zinc-400 mb-4">
-                Select one piece from your digital wardrobe to exchange for <strong className="text-white">"{listing.title}"</strong> ({listing.estimatedValue} SVP).
+                Select one piece from your digital wardrobe to exchange for <strong className="text-white">"{listing.title}"</strong> ({formatCurrency(listing.estimatedValue)}).
               </p>
               
               {myAvailableListings.length === 0 ? (

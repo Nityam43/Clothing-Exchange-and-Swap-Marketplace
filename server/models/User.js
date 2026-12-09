@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { SUPPORTED_COUNTRIES } = require('../config/subcontinentConfig');
 
 const userSchema = new mongoose.Schema(
   {
@@ -42,6 +43,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    country: {
+      type: String,
+      enum: SUPPORTED_COUNTRIES,
+      default: 'India',
+      trim: true,
     },
     role: {
       type: String,

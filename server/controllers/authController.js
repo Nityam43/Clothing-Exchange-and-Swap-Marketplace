@@ -1,10 +1,21 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Listing = require('../models/Listing');
 const { AppError } = require('../middleware/errorMiddleware');
+const { normalizeSubcontinentCountry } = require('../config/subcontinentConfig');
 
 // Generate JWT token
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
+};
+
+// Compute total active wardrobe swap value (in INR) for a user
+const computeWardrobeValue = async (userId) => {
+  const result = await Listing.aggregate([
+    { $match: { owner: userId, status: { $ne: 'REMOVED' } } },
+    { $group: { _id: null, total: { $sum: '$estimatedValue' } } },
+  ]);
+  return result[0]?.total || 0;
 };
 
 // Set cookie options
@@ -19,7 +30,7 @@ const cookieOptions = {
 // @route   POST /api/auth/register
 exports.register = async (req, res, next) => {
   try {
-    const { name, email, password, city, state } = req.body;
+    const { name, email, password, city, state, country } = req.body;
 
     if (!name || !email || !password) {
       throw new AppError('Name, email, and password are required', 422);
@@ -29,20 +40,38 @@ exports.register = async (req, res, next) => {
       throw new AppError('Password must be at least 6 characters', 422);
     }
 
+    const normalizedCountry = normalizeSubcontinentCountry(country);
+    if (!normalizedCountry) {
+      throw new AppError(
+        'AETHER//SWAP operates exclusively in the Indian Subcontinent (India, Nepal, Bangladesh, Sri Lanka, Bhutan, Pakistan, Maldives)',
+        422
+      );
+    }
+
     // Check for existing user
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {
       throw new AppError('Email already registered', 409);
     }
 
-    const user = await User.create({ name, email, password, city, state });
+    const user = await User.create({
+      name,
+      email,
+      password,
+      city,
+      state,
+      country: normalizedCountry,
+    });
     const token = generateToken(user._id);
+
+    const userData = user.toJSON();
+    userData.wardrobeValue = 0;
 
     res.cookie('token', token, cookieOptions);
     res.status(201).json({
       success: true,
       message: 'Registration successful',
-      data: { user, token },
+      data: { user: userData, token },
     });
   } catch (error) {
     next(error);
@@ -73,12 +102,16 @@ exports.login = async (req, res, next) => {
       throw new AppError('Invalid credentials', 401);
     }
 
-    // Update location telemetry if detected location is provided
-    const { city, state } = req.body;
-    if (city && city.trim() && city !== 'Location not set') {
+    // Update location telemetry if detected location inside Indian Subcontinent is provided
+    const { city, state, country } = req.body;
+    const detectedCountry = country ? normalizeSubcontinentCountry(country) : null;
+    if (city && city.trim() && city !== 'Location not set' && (!country || detectedCountry)) {
       user.city = city.trim();
       if (state && state.trim()) {
         user.state = state.trim();
+      }
+      if (detectedCountry) {
+        user.country = detectedCountry;
       }
       await user.save();
     }
@@ -88,11 +121,14 @@ exports.login = async (req, res, next) => {
 
     // Don't send password
     user.password = undefined;
+    const wardrobeValue = await computeWardrobeValue(user._id);
+    const userData = user.toJSON();
+    userData.wardrobeValue = wardrobeValue;
 
     res.json({
       success: true,
       message: 'Login successful',
-      data: { user, token },
+      data: { user: userData, token },
     });
   } catch (error) {
     next(error);
@@ -115,7 +151,10 @@ exports.logout = (req, res) => {
 exports.getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id);
-    res.json({ success: true, data: { user } });
+    const wardrobeValue = await computeWardrobeValue(user._id);
+    const userData = user.toJSON();
+    userData.wardrobeValue = wardrobeValue;
+    res.json({ success: true, data: { user: userData } });
   } catch (error) {
     next(error);
   }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Compass, ArrowLeftRight, MessageSquare, Shirt, PlusCircle, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { handleAvatarError } from '../utils/imageFallback';
 
 const BottomDock = () => {
   const location = useLocation();
@@ -100,7 +101,8 @@ const BottomDock = () => {
             <img 
               src={user.profileImage} 
               alt={user.name} 
-              className="w-5 h-5 rounded-full object-cover ring-1 ring-white/20" 
+              className="w-5 h-5 rounded-full object-cover ring-1 ring-white/20"
+              onError={(e) => handleAvatarError(e)}
             />
           ) : (
             <User size={19} />

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import ListingCard from '../components/ListingCard';
 import { useAuth } from '../context/AuthContext';
+import { handleImageError } from '../utils/imageFallback';
 
 const Home = () => {
   const { isAuthenticated } = useAuth();
@@ -32,9 +33,9 @@ const Home = () => {
   const [selectedCourierScope, setSelectedCourierScope] = useState('national'); // 'local' or 'national'
   const [selectedSize, setSelectedSize] = useState('All');
   const [selectedCondition, setSelectedCondition] = useState('All');
-  const [maxSvp, setMaxSvp] = useState(800);
+  const [maxSvp, setMaxSvp] = useState(2000);
 
-  const categories = ['All', 'Outerwear', 'Streetwear', 'Denim', 'Footwear', 'Accessories'];
+  const categories = ['All', 'Jacket', 'Hoodie', 'T-Shirt', 'Shirt', 'Jeans', 'Shoes', 'Dress', 'Accessories'];
 
   useEffect(() => {
     fetchListings();
@@ -58,6 +59,7 @@ const Home = () => {
       item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.brand?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.city?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.country?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.category?.toLowerCase().includes(searchQuery.toLowerCase());
     
     const matchesCat = selectedCategory === 'All' || 
@@ -67,7 +69,7 @@ const Home = () => {
     const matchesCond = selectedCondition === 'All' || item.condition === selectedCondition;
     const matchesSvp = !item.estimatedValue || item.estimatedValue <= maxSvp;
 
-    return matchesSearch && matchesCat && matchesSize && matchesCond;
+    return matchesSearch && matchesCat && matchesSize && matchesCond && matchesSvp;
   });
 
   // Calculate environmental metrics based on community activity
@@ -93,7 +95,7 @@ const Home = () => {
             <div className="flex items-center gap-2 mb-6">
               <span className="w-2 h-2 rounded-full bg-[#c8ff00] animate-pulse shadow-[0_0_8px_#c8ff00]"></span>
               <p className="font-mono text-xs sm:text-sm font-bold tracking-widest text-[#c8ff00] uppercase">
-                NEO-EDITORIAL · ECO-FUTURISM · ZERO RUPEES
+                INDIAN SUBCONTINENT · ECO-FUTURISM · ZERO RUPEES
               </p>
             </div>
 
@@ -107,7 +109,7 @@ const Home = () => {
 
             {/* Subtitle */}
             <p className="text-zinc-400 text-base sm:text-lg max-w-xl font-normal leading-relaxed mb-8">
-              The barter grid for conscious wardrobes. Match Swap Value Points, meet your neighbour, and rotate fits without a single rupee leaving your pocket.
+              The Indian Subcontinent barter grid for conscious wardrobes. Match fair Rupee (₹) swap valuations across South Asia and rotate fits without spending cash.
             </p>
 
             {/* Action Buttons */}
@@ -176,6 +178,7 @@ const Home = () => {
                 src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&auto=format&fit=crop&q=80"
                 alt="Aether Editorial Archive"
                 className="w-full h-full object-cover grayscale-[0.15] contrast-105"
+                onError={(e) => handleImageError(e)}
               />
 
               {/* Editorial Label Overlay */}
@@ -223,7 +226,7 @@ const Home = () => {
                       Zara Trench ⇄ Nuptse 700
                     </p>
                     <p className="text-[10px] font-mono text-zinc-400 mt-0.5 truncate">
-                      VERIFIED TRADE · 420 vs 418 SVP
+                      VERIFIED TRADE · ₹880 vs ₹860 INR
                     </p>
                   </div>
                 </div>
@@ -300,7 +303,7 @@ const Home = () => {
                 }`}
               >
                 <Truck size={14} />
-                <span>National Courier <span className="opacity-70 text-[10px]">All India</span></span>
+                <span>Subcontinent Courier <span className="opacity-70 text-[10px]">South Asia</span></span>
               </button>
             </div>
 
@@ -366,19 +369,19 @@ const Home = () => {
                 <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
               </div>
 
-              {/* SVP Range indicator */}
+              {/* INR Value Range indicator */}
               <div className="flex items-center gap-2 bg-[#151520] border border-white/10 px-3 py-1.5 rounded-lg text-zinc-300">
-                <span className="text-zinc-500">SVP</span>
+                <span className="text-zinc-500">INR ₹</span>
                 <input
                   type="range"
-                  min="50"
-                  max="1500"
+                  min="150"
+                  max="2500"
                   step="50"
                   value={maxSvp}
                   onChange={(e) => setMaxSvp(Number(e.target.value))}
                   className="w-16 accent-[#c8ff00] cursor-pointer"
                 />
-                <span className="text-[#c8ff00] font-semibold">0-{maxSvp}</span>
+                <span className="text-[#c8ff00] font-semibold">₹0–₹{maxSvp}</span>
               </div>
             </div>
 
@@ -490,7 +493,7 @@ const Home = () => {
                   Radar Match & Propose
                 </h4>
                 <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed font-sans">
-                  Locate swappers within hyper-local radius (5-25 km) or across India. Lock in parity proposals with 100% fair valuation matching.
+                  Locate swappers within hyper-local radius (5-25 km) or across the Indian Subcontinent. Lock in parity proposals with 100% fair INR valuation matching.
                 </p>
               </div>
               <div className="mt-8 pt-4 border-t border-white/5 font-mono text-[11px] text-zinc-500">

@@ -3,6 +3,7 @@ const cloudinary = require('../config/cloudinary');
 const { calculateValue } = require('../services/valueCalculator');
 const { findMatches } = require('../services/swapMatchingService');
 const { AppError } = require('../middleware/errorMiddleware');
+const { normalizeSubcontinentCountry } = require('../config/subcontinentConfig');
 const fs = require('fs');
 const path = require('path');
 
@@ -42,7 +43,7 @@ const uploadToCloudinary = (buffer, folder = 'clothing-swap') => {
 // @route   GET /api/listings
 exports.getListings = async (req, res, next) => {
   try {
-    const { search, category, size, brand, condition, city, state, minValue, maxValue, sort, page = 1, limit = 100, status } = req.query;
+    const { search, category, size, brand, condition, city, state, country, owner, minValue, maxValue, sort, page = 1, limit = 100, status } = req.query;
     const filter = {};
 
     // Only show available listings by default (unless admin or owner filtering)
@@ -52,11 +53,13 @@ exports.getListings = async (req, res, next) => {
       filter.status = 'AVAILABLE';
     }
 
+    if (owner) filter.owner = owner;
     if (category) filter.category = category;
     if (size) filter.size = size;
     if (condition) filter.condition = condition;
     if (city) filter.city = { $regex: city, $options: 'i' };
     if (state) filter.state = { $regex: state, $options: 'i' };
+    if (country) filter.country = country;
     if (brand) filter.brand = { $regex: brand, $options: 'i' };
 
     if (minValue || maxValue) {
@@ -82,7 +85,7 @@ exports.getListings = async (req, res, next) => {
 
     const [listings, total] = await Promise.all([
       Listing.find(filter)
-        .populate('owner', 'name city state profileImage')
+        .populate('owner', 'name city state country profileImage')
         .sort(sortOption)
         .skip(skip)
         .limit(limitNum)
@@ -127,10 +130,20 @@ exports.getListing = async (req, res, next) => {
 // @route   POST /api/listings
 exports.createListing = async (req, res, next) => {
   try {
-    const { title, description, category, brand, size, condition, city, state, estimatedValue: customEstimatedValue } = req.body;
+    const { title, description, category, brand, size, condition, city, state, country, estimatedValue: customEstimatedValue } = req.body;
 
     if (!title || !description || !category || !size || !condition) {
       throw new AppError('Title, description, category, size, and condition are required', 422);
+    }
+
+    const normalizedCountry = country
+      ? normalizeSubcontinentCountry(country)
+      : (req.user.country || 'India');
+    if (!normalizedCountry) {
+      throw new AppError(
+        'Listings can only be created within the Indian Subcontinent (India, Nepal, Bangladesh, Sri Lanka, Bhutan, Pakistan, Maldives)',
+        422
+      );
     }
 
     // Upload images to Cloudinary with local storage fallback
@@ -180,6 +193,7 @@ exports.createListing = async (req, res, next) => {
       estimatedValue,
       city: city || req.user.city,
       state: state || req.user.state,
+      country: normalizedCountry,
     });
 
     const populated = await listing.populate('owner', 'name city state profileImage');
@@ -214,7 +228,18 @@ exports.updateListing = async (req, res, next) => {
       throw new AppError('Cannot edit a swapped listing', 409);
     }
 
-    const { title, description, category, brand, size, condition, city, state, estimatedValue: customEstimatedValue } = req.body;
+    const { title, description, category, brand, size, condition, city, state, country, estimatedValue: customEstimatedValue } = req.body;
+
+    if (country !== undefined) {
+      const normalizedCountry = normalizeSubcontinentCountry(country);
+      if (!normalizedCountry) {
+        throw new AppError(
+          'Listings are restricted to the Indian Subcontinent (India, Nepal, Bangladesh, Sri Lanka, Bhutan, Pakistan, Maldives)',
+          422
+        );
+      }
+      listing.country = normalizedCountry;
+    }
 
     if (title) listing.title = title;
     if (description) listing.description = description;
