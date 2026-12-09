@@ -150,6 +150,7 @@ export const AuthProvider = ({ children }) => {
       await axios.post('/api/auth/logout');
     } catch (_) {}
     localStorage.removeItem('auth_token');
+    localStorage.removeItem('last_chat_id');
     delete axios.defaults.headers.common['Authorization'];
     setUser(null);
   };

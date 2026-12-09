@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
 import { getApiBaseUrl } from '../utils/apiConfig';
-import { Send, ArrowLeft, Info, Loader2, Zap, ShieldCheck } from 'lucide-react';
+import { Send, ArrowLeft, Info, Loader2, ShieldCheck } from 'lucide-react';
 import { handleAvatarError } from '../utils/imageFallback';
 
 const Chat = () => {
@@ -15,16 +15,81 @@ const Chat = () => {
   const [swap, setSwap] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isTyping, setIsTyping] = useState(false);
-  
+
   const socketRef = useRef(null);
-  const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
+  const messagesRef = useRef([]);
+  const isInitialScrollDoneRef = useRef(false);
+
+  // Scroll only the internal chat container so the outer page never jumps
+  const scrollToBottom = useCallback((behavior = 'smooth') => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior
+    });
+  }, []);
+
+  const fetchInitialData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [messagesRes, swapRes] = await Promise.all([
+        axios.get(`/api/swaps/${id}/messages`),
+        axios.get(`/api/swaps/${id}`)
+      ]);
+      const initialMsgs = messagesRes.data.data.messages || [];
+      messagesRef.current = initialMsgs;
+      setMessages(initialMsgs);
+      setSwap(swapRes.data.data.swap);
+    } catch (err) {
+      console.error(err);
+      if (localStorage.getItem('last_chat_id') === id) {
+        localStorage.removeItem('last_chat_id');
+      }
+      setSwap(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  const fetchMessages = useCallback(async () => {
+    try {
+      const res = await axios.get(`/api/swaps/${id}/messages`);
+      const incoming = res.data.data.messages || [];
+      const current = messagesRef.current;
+      const hasNew =
+        incoming.length > current.length ||
+        (incoming.length > 0 && incoming[incoming.length - 1]?._id !== current[current.length - 1]?._id);
+
+      if (hasNew) {
+        messagesRef.current = incoming;
+        setMessages(incoming);
+        requestAnimationFrame(() => scrollToBottom('smooth'));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }, [id, scrollToBottom]);
 
   useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  useEffect(() => {
+    isInitialScrollDoneRef.current = false;
     if (id) {
       localStorage.setItem('last_chat_id', id);
     }
     fetchInitialData();
-  }, [id]);
+  }, [id, fetchInitialData]);
+
+  useEffect(() => {
+    if (!loading && swap && !isInitialScrollDoneRef.current) {
+      isInitialScrollDoneRef.current = true;
+      requestAnimationFrame(() => scrollToBottom('auto'));
+    }
+  }, [loading, swap, scrollToBottom]);
 
   useEffect(() => {
     if (!user) return;
@@ -46,55 +111,29 @@ const Chat = () => {
 
     socketRef.current.on('new_message', (incomingMessage) => {
       if (incomingMessage.swap === id) {
+        let added = false;
         setMessages((prev) => {
           if (prev.some(m => m._id === incomingMessage._id)) return prev;
-          return [...prev, incomingMessage];
+          added = true;
+          const next = [...prev, incomingMessage];
+          messagesRef.current = next;
+          return next;
         });
-        scrollToBottom();
+        if (added) {
+          requestAnimationFrame(() => scrollToBottom('smooth'));
+        }
       }
     });
 
     return () => {
       if (socketRef.current) socketRef.current.disconnect();
     };
-  }, [id, user]);
+  }, [id, user, scrollToBottom]);
 
   useEffect(() => {
     const interval = setInterval(fetchMessages, 3000);
     return () => clearInterval(interval);
-  }, [id]);
-
-  const fetchInitialData = async () => {
-    try {
-      const [messagesRes, swapRes] = await Promise.all([
-        axios.get(`/api/swaps/${id}/messages`),
-        axios.get(`/api/swaps/${id}`)
-      ]);
-      setMessages(messagesRes.data.data.messages || []);
-      setSwap(swapRes.data.data.swap);
-      scrollToBottom();
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchMessages = async () => {
-    try {
-      const res = await axios.get(`/api/swaps/${id}/messages`);
-      if (res.data.data.messages.length > messages.length) {
-        setMessages(res.data.data.messages);
-        scrollToBottom();
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  }, [fetchMessages]);
 
   const handleTyping = (e) => {
     setNewMessage(e.target.value);
@@ -113,8 +152,14 @@ const Chat = () => {
 
     try {
       const res = await axios.post(`/api/swaps/${id}/messages`, { message: messageText });
-      setMessages([...messages, res.data.data.message]);
-      scrollToBottom();
+      const sentMsg = res.data.data.message;
+      setMessages((prev) => {
+        if (prev.some(m => m._id === sentMsg._id)) return prev;
+        const next = [...prev, sentMsg];
+        messagesRef.current = next;
+        return next;
+      });
+      requestAnimationFrame(() => scrollToBottom('smooth'));
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to send message');
       setNewMessage(messageText);
@@ -132,8 +177,11 @@ const Chat = () => {
 
   if (!swap) {
     return (
-      <div className="min-h-[60vh] bg-[#08080d] flex items-center justify-center p-6 text-center text-zinc-400 font-mono text-xs">
-        Swap channel terminated or invalid.
+      <div className="min-h-[60vh] bg-[#08080d] flex flex-col items-center justify-center p-6 text-center text-zinc-400 font-mono text-xs gap-4">
+        <p>Swap channel terminated or invalid.</p>
+        <Link to="/chat" className="btn-secondary text-xs font-mono inline-flex items-center gap-2">
+          <ArrowLeft size={14} /> View All Chats
+        </Link>
       </div>
     );
   }
@@ -150,7 +198,12 @@ const Chat = () => {
           {/* Terminal Header */}
           <div className="p-4 sm:px-6 border-b border-white/10 flex items-center justify-between bg-[#12121e]/80 backdrop-blur-md z-10">
             <div className="flex items-center gap-3">
-              <Link to={`/swaps/${id}`} className="p-2 hover:bg-white/5 rounded-full transition-colors text-zinc-400 hover:text-white">
+              <Link
+                to="/chat"
+                title="All Chats"
+                aria-label="Back to all chats"
+                className="p-2 hover:bg-white/5 rounded-full transition-colors text-zinc-400 hover:text-white"
+              >
                 <ArrowLeft size={18} />
               </Link>
               <div className="flex items-center gap-3">
@@ -191,7 +244,7 @@ const Chat = () => {
           </div>
 
           {/* Messages Stream */}
-          <div className="flex-grow p-4 sm:p-6 overflow-y-auto space-y-4 font-sans bg-[#0c0c14]">
+          <div ref={messagesContainerRef} className="flex-grow p-4 sm:p-6 overflow-y-auto space-y-4 font-sans bg-[#0c0c14]">
             <div className="text-center my-2">
               <span className="bg-[#141420] text-zinc-400 border border-white/10 text-[10px] font-mono px-3 py-1 rounded-full uppercase tracking-wider">
                 ● Encrypted Barter Channel Established
@@ -225,7 +278,6 @@ const Chat = () => {
                 </div>
               </div>
             )}
-            <div ref={messagesEndRef} />
           </div>
 
           {/* Terminal Input */}

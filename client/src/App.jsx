@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute';
@@ -28,10 +28,19 @@ import AdminListings from './pages/admin/AdminListings';
 import AdminSwaps from './pages/admin/AdminSwaps';
 import AdminReports from './pages/admin/AdminReports';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 function App() {
   return (
     <AuthProvider>
       <Router>
+        <ScrollToTop />
         <div className="min-h-screen flex flex-col bg-background">
           <Navbar />
           <main className="flex-grow">

@@ -46,9 +46,15 @@ const BottomDock = () => {
           <ArrowLeftRight size={19} />
         </Link>
 
-        {/* Chat / Messages - opens previous chat opened by that particular user */}
+        {/* Chat / Messages - view all chats if already in a chat, otherwise resume last chat or list */}
         <Link
-          to={isAuthenticated ? (localStorage.getItem('last_chat_id') ? `/chat/${localStorage.getItem('last_chat_id')}` : "/chat") : "/login"}
+          to={
+            isAuthenticated
+              ? currentPath.startsWith('/chat/')
+                ? '/chat'
+                : (localStorage.getItem('last_chat_id') ? `/chat/${localStorage.getItem('last_chat_id')}` : '/chat')
+              : '/login'
+          }
           title="Negotiations"
           className={`relative p-2.5 rounded-full transition-all duration-300 flex items-center justify-center ${
             currentPath.startsWith('/chat')
